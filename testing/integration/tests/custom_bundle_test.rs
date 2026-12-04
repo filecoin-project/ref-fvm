@@ -38,6 +38,27 @@ const POWER_ADDRESS: Address = Address::new_id(4);
 const VERIFREG_ADDRESS: Address = Address::new_id(6);
 const DATACAP_ADDRESS: Address = Address::new_id(7);
 
+#[cfg(feature = "nv30-dev")]
+#[path = "custom_bundle/v6.rs"]
+mod v6;
+
+fn import_custom_bundle(blockstore: &MemoryBlockstore) -> Result<Cid> {
+    let car_path = std::env::var_os("FVM_ACTORS_BUNDLE")
+        .context("set FVM_ACTORS_BUNDLE to the CAR file to test")?;
+    // Cargo runs tests from the package directory; relative bundle paths use the workspace root.
+    let car_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(car_path);
+    let car_path = car_path
+        .canonicalize()
+        .with_context(|| format!("failed to resolve bundle {}", car_path.display()))?;
+    println!("Bundle: {}", car_path.display());
+    let bytes = std::fs::read(&car_path)
+        .with_context(|| format!("failed to read bundle {}", car_path.display()))?;
+    bundle::import_bundle(blockstore, &bytes)
+        .with_context(|| format!("failed to import bundle {}", car_path.display()))
+}
+
 // Run the bundle's actors on NV29. The miner creation check requires 32 GiB sector support.
 // Run from the ref-fvm root with the path to the CAR you want to test.
 //
@@ -49,31 +70,16 @@ const DATACAP_ADDRESS: Address = Address::new_id(7);
 #[test]
 #[ignore = "set FVM_ACTORS_BUNDLE to the path of a builtin actor CAR"]
 fn custom_bundle() -> Result<()> {
-    let car_path = std::env::var_os("FVM_ACTORS_BUNDLE")
-        .context("set FVM_ACTORS_BUNDLE to the CAR file to test")?;
-    // Cargo runs tests from the package directory; relative bundle paths use the workspace root.
-    let car_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .join(car_path);
-    let car_path = car_path
-        .canonicalize()
-        .with_context(|| format!("failed to resolve bundle {}", car_path.display()))?;
     let check_filplus = env_flag("FVM_CHECK_FILPLUS")?;
     let expect_filplus_missing = env_flag("FVM_EXPECT_FILPLUS_MISSING")?;
     ensure!(
         !expect_filplus_missing || check_filplus,
         "FVM_EXPECT_FILPLUS_MISSING requires FVM_CHECK_FILPLUS=1"
     );
-    println!(
-        "Bundle: {}\nExecution baseline: NV{TEST_NETWORK_VERSION}",
-        car_path.display()
-    );
+    println!("Execution baseline: NV{TEST_NETWORK_VERSION}");
 
     let blockstore = MemoryBlockstore::default();
-    let bytes = std::fs::read(&car_path)
-        .with_context(|| format!("failed to read bundle {}", car_path.display()))?;
-    let root = bundle::import_bundle(&blockstore, &bytes)
-        .with_context(|| format!("failed to import bundle {}", car_path.display()))?;
+    let root = import_custom_bundle(&blockstore)?;
     let (version, data): (u32, Cid) = blockstore
         .get_cbor(&root)?
         .context("bundle manifest root missing")?;
@@ -219,15 +225,7 @@ fn custom_bundle() -> Result<()> {
         "wrong account pubkey"
     );
 
-    let bls = Address::new_bls(&[0x44; 48])?;
-    call(
-        &mut tester,
-        sender,
-        bls,
-        METHOD_SEND,
-        RawBytes::default(),
-        TokenAmount::from_atto(5),
-    )?;
+    let bls = create_bls_account(&mut tester, sender)?;
     assert_actor_code(&tester, bls, manifest.get_account_code())?;
     println!("Account method and automatic account creation passed");
 
@@ -282,16 +280,7 @@ fn custom_bundle() -> Result<()> {
     );
     println!("EAM deployment and EVM execution returning 42 passed");
 
-    let constructor = RawBytes::serialize((vec![sender], 1u64, 0i64, 0i64))?;
-    let created = call(
-        &mut tester,
-        sender,
-        Address::new_id(INIT_ACTOR_ID),
-        2, // Init.Exec
-        RawBytes::serialize((multisig_code, constructor))?,
-        TokenAmount::from_atto(0),
-    )?;
-    let (multisig, _robust): (Address, Address) = created.deserialize()?;
+    let multisig = create_multisig(&mut tester, sender, multisig_code)?;
     assert_actor_code(&tester, multisig, &multisig_code)?;
     println!("Init.Exec multisig creation passed");
 
@@ -353,6 +342,33 @@ fn custom_bundle() -> Result<()> {
         .flush()?;
     println!("Bundle loading and WASM execution passed; final state root: {final_root}");
     Ok(())
+}
+
+fn create_bls_account(tester: &mut BasicTester, sender: Address) -> Result<Address> {
+    let recipient = Address::new_bls(&[0x44; 48])?;
+    call(
+        tester,
+        sender,
+        recipient,
+        METHOD_SEND,
+        RawBytes::default(),
+        TokenAmount::from_atto(5),
+    )?;
+    Ok(recipient)
+}
+
+fn create_multisig(tester: &mut BasicTester, sender: Address, code: Cid) -> Result<Address> {
+    let constructor = RawBytes::serialize((vec![sender], 1u64, 0i64, 0i64))?;
+    let created = call(
+        tester,
+        sender,
+        Address::new_id(INIT_ACTOR_ID),
+        2, // Init.Exec
+        RawBytes::serialize((code, constructor))?,
+        TokenAmount::from_atto(0),
+    )?;
+    let (id, _robust): (Address, Address) = created.deserialize()?;
+    Ok(id)
 }
 
 fn env_flag(name: &str) -> Result<bool> {

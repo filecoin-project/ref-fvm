@@ -4,6 +4,11 @@ Changes to the reference FVM implementation.
 
 ## [Unreleased]
 
+- BREAKING: The re-exported `StateTreeVersion` includes V6 and is non-exhaustive.
+- Support FIP-0123 V6 state trees. Actor reads, writes, and builtin syscalls use the manifest linked from the state root unless the host supplies a manifest override for that execution.
+- On V6 state trees, `create_actor` returns `IllegalArgument` if the requested code CID is absent from the execution manifest.
+- Deprecate the `install_actor` (`m2-native`) and `upgrade_actor` (`upgrade-actor`) syscalls and their Cargo features under FIP-0123. Removal is scheduled for the next major release.
+
 ## 4.9.1 [2026-11-25]
 
 - Raise the minimum `wasmtime` and `wasmtime-environ` to 48.0.10 so dependents resolve past the 48.0.9 and 48.0.10 advisories. The FVM's engine configuration doesn't reach the affected code. [#2390](https://github.com/filecoin-project/ref-fvm/pull/2390)

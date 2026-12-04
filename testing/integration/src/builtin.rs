@@ -31,7 +31,7 @@ pub fn fetch_builtin_code_cid(
 
 pub fn set_sys_actor(
     state_tree: &mut StateTree<impl Blockstore>,
-    sys_state: system_actor::State,
+    sys_state: impl serde::Serialize,
     sys_code_cid: Cid,
 ) -> Result<()> {
     let sys_state_cid = state_tree

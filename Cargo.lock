@@ -2530,6 +2530,7 @@ dependencies = [
  "fvm_ipld_blockstore 0.3.2",
  "fvm_ipld_car 0.9.1",
  "fvm_ipld_encoding 0.5.4",
+ "fvm_ipld_hamt 0.10.6",
  "fvm_shared 4.9.1",
  "fvm_test_actors",
  "hex",

@@ -162,6 +162,7 @@ super::fvm_syscalls! {
     /// | [`Forbidden`]         | the actor is not allowed to upgrade (e.g., due to re-entrency). |
     /// | [`ReadOnly`]          | the actor is executing in read-only mode.                       |
     #[cfg(feature = "upgrade-actor")]
+    #[deprecated(note = "FIP-0123 retires this syscall. It is scheduled for removal in the next major release.")]
     pub fn upgrade_actor(
         new_code_cid_off: *const u8,
         params: u32,
@@ -170,6 +171,7 @@ super::fvm_syscalls! {
     /// Installs and ensures actor code is valid and loaded.
     /// **Privileged:** May only be called by the init actor.
     #[cfg(feature = "m2-native")]
+    #[deprecated(note = "FIP-0123 retires this syscall. It is scheduled for removal in the next major release.")]
     pub fn install_actor(cid_off: *const u8) -> Result<()>;
 
     /// Gets the balance of the specified actor.

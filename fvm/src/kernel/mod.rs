@@ -122,7 +122,7 @@ pub trait SendOps<K: Kernel = Self> {
 /// The actor upgrade operations.
 #[delegatable_trait]
 pub trait UpgradeOps<K: Kernel = Self> {
-    /// Upgrades the running actor to the specified code CID.
+    /// Upgrades the running actor to the specified code CID for the deprecated `upgrade_actor` syscall.
     fn upgrade_actor(&mut self, new_code_cid: Cid, params_id: BlockId) -> Result<CallResult>;
 }
 
@@ -208,6 +208,7 @@ pub trait ActorOps {
         delegated_address: Option<Address>,
     ) -> Result<()>;
 
+    /// Loads actor code for the deprecated `install_actor` syscall.
     fn install_actor(&mut self, code_cid: Cid) -> Result<()>;
 
     /// Returns the actor's "type" (if builitin) or 0 (if not).
