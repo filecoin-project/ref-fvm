@@ -1,6 +1,7 @@
 // Copyright 2021-2023 Protocol Labs
 // SPDX-License-Identifier: Apache-2.0, MIT
 use std::ops::RangeInclusive;
+use std::sync::Arc;
 
 use anyhow::{Context as _, anyhow};
 use cid::Cid;
@@ -30,8 +31,8 @@ pub struct DefaultMachine<B, E> {
     ///
     /// Owned.
     state_tree: StateTree<BufferedBlockstore<B>>,
-    /// Mapping of CIDs to builtin actor types.
-    builtin_actors: Manifest,
+    /// V6 actor reads and builtin syscalls share the execution's selected manifest.
+    builtin_actors: Arc<Manifest>,
     /// Somewhat unique ID of the machine consisting of (epoch, randomness)
     /// randomness is generated with `initial_state_root`
     id: String,
@@ -86,25 +87,31 @@ where
         // Create a new state tree from the supplied root.
         let state_tree = {
             let bstore = BufferedBlockstore::new(blockstore);
-            StateTree::new_from_root(bstore, &context.initial_state_root)?
+            StateTree::new_from_root_with_manifest_override(
+                bstore,
+                &context.initial_state_root,
+                context.builtin_actors_override,
+            )?
         };
 
-        // Load the built-in actors manifest.
-        let (builtin_actors_cid, manifest_version) = match context.builtin_actors_override {
-            Some(manifest_cid) => {
+        let builtin_actors = match (state_tree.actor_manifest(), context.builtin_actors_override) {
+            (Some(manifest), _) => Arc::clone(manifest),
+            (None, Some(manifest_cid)) => {
                 let (version, cid): (u32, Cid) = state_tree
                     .store()
                     .get_cbor(&manifest_cid)?
                     .context("failed to load actor manifest")?;
-                (cid, version)
+                Arc::new(Manifest::load(state_tree.store(), &cid, version)?)
             }
-            None => {
+            (None, None) => {
                 let (state, _) = SystemActorState::load(&state_tree)?;
-                (state.builtin_actors, 1)
+                Arc::new(Manifest::load(
+                    state_tree.store(),
+                    &state.builtin_actors,
+                    1,
+                )?)
             }
         };
-        let builtin_actors =
-            Manifest::load(state_tree.store(), &builtin_actors_cid, manifest_version)?;
 
         // 16 bytes is random _enough_
         let randomness: [u8; 16] = rand::random();

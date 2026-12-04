@@ -16,6 +16,7 @@ struct SomeStruct {
 const UPGRADE_FAILED_EXIT_CODE: u32 = 19;
 
 #[unsafe(no_mangle)]
+#[expect(deprecated, reason = "tests the legacy upgrade_actor syscall")]
 pub fn upgrade(params_id: u32, upgrade_info_id: u32) -> u32 {
     sdk::initialize();
 
@@ -68,6 +69,7 @@ pub fn upgrade(params_id: u32, upgrade_info_id: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
+#[expect(deprecated, reason = "tests the legacy upgrade_actor syscall")]
 pub fn invoke(_: u32) -> u32 {
     sdk::initialize();
 
