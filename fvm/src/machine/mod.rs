@@ -121,8 +121,8 @@ pub struct NetworkConfig {
     /// DEFAULT: 1MiB
     pub max_block_size: usize,
 
-    /// An override for builtin-actors. If specified, this should be the CID of a builtin-actors
-    /// "manifest".
+    /// Optional builtin actors manifest root CID for this execution. By default V5 uses the
+    /// system actor's manifest and V6 uses the manifest linked from the state root.
     ///
     /// DEFAULT: `None`
     pub builtin_actors_override: Option<Cid>,
@@ -166,8 +166,8 @@ impl NetworkConfig {
         self
     }
 
-    /// Override actors with the specific manifest. This is primarily useful for testing, or
-    /// networks prior to NV16 (where the actor's "manifest" isn't specified on-chain).
+    /// Select the builtin actors manifest for this execution. In V6 the actor tree and
+    /// builtin syscalls both resolve codes through this manifest.
     pub fn override_actors(&mut self, manifest: Cid) -> &mut Self {
         self.builtin_actors_override = Some(manifest);
         self

@@ -22,6 +22,7 @@ fvm_ipld_encoding = { workspace = true }
 
 [features]
 default = ["verify-signature"]
+# Deprecated by FIP-0123. Both features are scheduled for removal in the next major release.
 m2-native = []
 upgrade-actor = []
 # Use this feature to keep `verify_signature` syscall that is supposed to be removed by FIP-0079,
