@@ -31,7 +31,7 @@ pub struct DefaultMachine<B, E> {
     ///
     /// Owned.
     state_tree: StateTree<BufferedBlockstore<B>>,
-    /// V6 actor reads and builtin syscalls share the execution's selected manifest.
+    /// Mapping of CIDs to builtin actor types.
     builtin_actors: Arc<Manifest>,
     /// Somewhat unique ID of the machine consisting of (epoch, randomness)
     /// randomness is generated with `initial_state_root`
@@ -87,15 +87,21 @@ where
         // Create a new state tree from the supplied root.
         let state_tree = {
             let bstore = BufferedBlockstore::new(blockstore);
-            StateTree::new_from_root_with_manifest_override(
-                bstore,
-                &context.initial_state_root,
-                context.builtin_actors_override,
-            )?
+            StateTree::new_from_root(bstore, &context.initial_state_root)?
         };
 
+        #[expect(deprecated, reason = "V5 hosts can still supply their own manifest")]
         let builtin_actors = match (state_tree.actor_manifest(), context.builtin_actors_override) {
-            (Some(manifest), _) => Arc::clone(manifest),
+            (Some((manifest_root, manifest)), host_override) => {
+                if let Some(supplied) = host_override
+                    && supplied != *manifest_root
+                {
+                    return Err(anyhow!(
+                        "V6 state root specifies manifest {manifest_root}, but the host supplied {supplied}"
+                    ));
+                }
+                Arc::clone(manifest)
+            }
             (None, Some(manifest_cid)) => {
                 let (version, cid): (u32, Cid) = state_tree
                     .store()

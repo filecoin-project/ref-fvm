@@ -103,7 +103,7 @@ fn machine_resolves_actors_through_its_own_root() -> Result<()> {
     let (second_manifest, second_code) = miner_manifest_returning(&store, 2)?;
     let first_root = put_root(&store, actors, first_manifest)?;
     let second_root = put_root(&store, actors, second_manifest)?;
-    let mut network = NetworkConfig::new(NetworkVersion::V30);
+    let network = NetworkConfig::new(NetworkVersion::V30);
     let pool = EnginePool::new((&network).into())?;
     let message = Message {
         version: 0,
@@ -146,37 +146,55 @@ fn machine_resolves_actors_through_its_own_root() -> Result<()> {
         assert_eq!(result.msg_receipt.return_data.bytes(), &[expected]);
     }
 
-    // A host can use either bundle on the first root. Actor reads and the builtin
-    // type lookup used by syscalls must agree about the miner's code.
-    let miner_type = Manifest::DUMMY_CODES.len() as u32 + 1;
-    for (manifest, code) in [(first_manifest, first_code), (second_manifest, second_code)] {
-        network.override_actors(manifest);
-        let mut machine = DefaultMachine::new(
-            &network.for_epoch(0, 0, first_root),
-            store.clone(),
-            DummyExterns,
-        )?;
-        let mut miner = machine.state_tree().get_actor(MINER_ID)?.unwrap();
-        assert_eq!(miner.code, code);
-        assert_eq!(machine.builtin_actors().code_by_id(miner_type), Some(&code));
+    Ok(())
+}
 
-        // A dirty actor must flush through the same mapping. Reopening the result
-        // without an override must find the original bundle and the updated nonce.
-        miner.sequence += 1;
-        let sequence = miner.sequence;
-        machine.state_tree_mut().set_actor(MINER_ID, miner);
-        let root = machine.flush()?;
-        let reopened = StateTree::new_from_root(machine.blockstore(), &root)?;
-        let miner = reopened.get_actor(MINER_ID)?.unwrap();
-        assert_eq!(miner.code, first_code);
-        assert_eq!(miner.sequence, sequence);
+// Replacing the miner's code would change replay. Adding a type would let Init create
+// an actor the state root cannot resolve.
+#[cfg(feature = "nv30-dev")]
+#[test]
+#[expect(deprecated, reason = "tests matching and mismatched host overrides")]
+fn v6_host_manifest_must_match_the_state_root() -> Result<()> {
+    use crate::dummy::DummyExterns;
+    use fvm::machine::{DefaultMachine, Machine, NetworkConfig};
+    use fvm_shared::version::NetworkVersion;
+
+    let store = MemoryBlockstore::default();
+    let actors = put_actors(&store, "storageminer")?;
+    let (manifest, miner_code) = put_miner_manifest(&store, "(module)")?;
+    let (changed_miner, other_code) = put_miner_manifest(&store, "(module (func))")?;
+    let root = put_root(&store, actors, manifest)?;
+
+    let mut entries = Manifest::DUMMY_CODES.to_vec();
+    entries.extend([("storageminer", miner_code), ("custom", other_code)]);
+    let data = store.put_cbor(&entries, Blake2b256)?;
+    let extra_type = store.put_cbor(&(1u32, data), Blake2b256)?;
+
+    let mut network = NetworkConfig::new(NetworkVersion::V30);
+    let context = network.override_actors(manifest).for_epoch(0, 0, root);
+    let machine = DefaultMachine::new(&context, store.clone(), DummyExterns)?;
+    let miner_type = Manifest::DUMMY_CODES.len() as u32 + 1;
+    assert_eq!(
+        machine.builtin_actors().code_by_id(miner_type),
+        Some(&miner_code)
+    );
+
+    for supplied in [changed_miner, extra_type] {
+        let context = network.override_actors(supplied).for_epoch(0, 0, root);
+        let error = DefaultMachine::new(&context, store.clone(), DummyExterns)
+            .err()
+            .expect("machine started with a different manifest")
+            .to_string();
+        assert!(error.contains(&manifest.to_string()), "{error}");
+        assert!(error.contains(&supplied.to_string()), "{error}");
     }
     Ok(())
 }
 
+// A valid host manifest cannot rescue a state root that links an unsupported manifest version.
 #[cfg(feature = "nv30-dev")]
 #[test]
-fn override_preserves_v6_manifest_validation() -> Result<()> {
+fn v6_rejects_an_invalid_root_manifest_even_with_a_valid_override() -> Result<()> {
     use crate::dummy::DummyExterns;
     use fvm::machine::{DefaultMachine, NetworkConfig};
     use fvm_shared::version::NetworkVersion;
@@ -187,18 +205,18 @@ fn override_preserves_v6_manifest_validation() -> Result<()> {
     let (_, data): (u32, Cid) = store.get_cbor(&valid)?.unwrap();
     let invalid = store.put_cbor(&(2u32, data), Blake2b256)?;
 
-    // An override must itself be valid, and supplying a valid override must
-    // not let an invalid on-chain manifest pass as a valid V6 state root.
-    for (on_chain, host) in [(valid, invalid), (invalid, valid)] {
-        let root = put_root(&store, actors, on_chain)?;
-        let context = NetworkConfig::new(NetworkVersion::V30)
-            .override_actors(host)
-            .for_epoch(0, 0, root);
-        let error = DefaultMachine::new(&context, store.clone(), DummyExterns)
-            .err()
-            .expect("the manifest uses an unsupported version");
-        assert!(format!("{error:#}").contains("unsupported manifest version 2"));
-    }
+    let root = put_root(&store, actors, invalid)?;
+    #[expect(deprecated, reason = "tests an override on an invalid root")]
+    let context = NetworkConfig::new(NetworkVersion::V30)
+        .override_actors(valid)
+        .for_epoch(0, 0, root);
+    let error = DefaultMachine::new(&context, store, DummyExterns)
+        .err()
+        .expect("the root manifest uses an unsupported version");
+    assert!(
+        format!("{error:#}").contains("unsupported manifest version 2"),
+        "{error:#}"
+    );
     Ok(())
 }
 

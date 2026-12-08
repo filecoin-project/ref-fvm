@@ -25,6 +25,7 @@ enum ActorHamt<S> {
     V5(Hamt<S, ActorState>),
     V6 {
         hamt: Hamt<S, ActorStateV6>,
+        manifest_root: Cid,
         manifest: Arc<Manifest>,
     },
 }
@@ -49,7 +50,7 @@ impl<S: Blockstore> ActorHamt<S> {
     fn get(&self, key: &[u8]) -> anyhow::Result<Option<ActorState>> {
         match self {
             Self::V5(hamt) => Ok(hamt.get(key)?.cloned()),
-            Self::V6 { hamt, manifest } => hamt
+            Self::V6 { hamt, manifest, .. } => hamt
                 .get(key)?
                 .map(|actor| resolve_actor(manifest, actor))
                 .transpose(),
@@ -61,7 +62,7 @@ impl<S: Blockstore> ActorHamt<S> {
             (Self::V5(hamt), Some(actor)) => {
                 hamt.set(key.into(), actor.clone())?;
             }
-            (Self::V6 { hamt, manifest }, Some(actor)) => {
+            (Self::V6 { hamt, manifest, .. }, Some(actor)) => {
                 let name = manifest.name_by_code(&actor.code).with_context(|| {
                     format!("actor code {} is missing from the manifest", actor.code)
                 })?;
@@ -156,6 +157,7 @@ where
             .or_fatal()?;
         let hamt = ActorHamt::V6 {
             hamt: Hamt::new_with_bit_width(store, HAMT_BIT_WIDTH),
+            manifest_root: actor_types.manifest,
             manifest: Arc::new(manifest),
         };
         Ok(Self::from_hamt(hamt, StateTreeVersion::V6, info))
@@ -174,14 +176,6 @@ where
 
     /// Constructor for a hamt state tree given an IPLD store
     pub fn new_from_root(store: S, c: &Cid) -> Result<Self> {
-        Self::new_from_root_with_manifest_override(store, c, None)
-    }
-
-    pub(crate) fn new_from_root_with_manifest_override(
-        store: S,
-        c: &Cid,
-        manifest_override: Option<Cid>,
-    ) -> Result<Self> {
         // Try to load state root, if versioned
         let (version, info, actors) = match store.get_cbor(c) {
             Ok(Some(StateRoot {
@@ -219,19 +213,13 @@ where
                     .or_fatal()?
                     .with_context(|| format!("missing ActorTypes {info}"))
                     .or_fatal()?;
-                // The root's manifest must be valid even if the host selects another
-                // bundle for execution. Flush preserves the original ActorTypes link.
-                let mut manifest = Manifest::load_v6(&store, &actor_types.manifest).or_fatal()?;
-                if let Some(cid) = manifest_override
-                    && cid != actor_types.manifest
-                {
-                    manifest = Manifest::load_v6(&store, &cid).or_fatal()?;
-                }
+                let manifest = Manifest::load_v6(&store, &actor_types.manifest).or_fatal()?;
                 let hamt = Hamt::load_with_bit_width(&actors, store, HAMT_BIT_WIDTH)
                     .context("failed to load state tree")
                     .or_fatal()?;
                 ActorHamt::V6 {
                     hamt,
+                    manifest_root: actor_types.manifest,
                     manifest: Arc::new(manifest),
                 }
             }
@@ -240,11 +228,15 @@ where
         Ok(Self::from_hamt(hamt, version, info))
     }
 
-    /// The V6 machine and actor tree share the manifest selected at startup.
-    pub(crate) fn actor_manifest(&self) -> Option<&Arc<Manifest>> {
+    /// The manifest CID and table linked from this V6 state root.
+    pub(crate) fn actor_manifest(&self) -> Option<(&Cid, &Arc<Manifest>)> {
         match &self.hamt {
             ActorHamt::V5(_) => None,
-            ActorHamt::V6 { manifest, .. } => Some(manifest),
+            ActorHamt::V6 {
+                manifest_root,
+                manifest,
+                ..
+            } => Some((manifest_root, manifest)),
         }
     }
 
@@ -478,7 +470,7 @@ where
             ActorHamt::V5(hamt) => {
                 hamt.for_each(|key, actor| f(Address::from_bytes(&key.0)?, actor))
             }
-            ActorHamt::V6 { hamt, manifest } => hamt.for_each(|key, actor| {
+            ActorHamt::V6 { hamt, manifest, .. } => hamt.for_each(|key, actor| {
                 f(
                     Address::from_bytes(&key.0)?,
                     &resolve_actor(manifest, actor)?,
@@ -497,7 +489,7 @@ where
             ActorHamt::V5(hamt) => {
                 hamt.for_each_cacheless(|key, actor| f(Address::from_bytes(&key.0)?, actor))
             }
-            ActorHamt::V6 { hamt, manifest } => hamt.for_each_cacheless(|key, actor| {
+            ActorHamt::V6 { hamt, manifest, .. } => hamt.for_each_cacheless(|key, actor| {
                 f(
                     Address::from_bytes(&key.0)?,
                     &resolve_actor(manifest, actor)?,

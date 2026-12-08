@@ -302,6 +302,7 @@ where
 
         let mut nc = NetworkConfig::new(self.nv);
         if let Some(manifest) = self.builtin_actors_override {
+            #[expect(deprecated, reason = "the V5 tester uses its supplied bundle")]
             nc.override_actors(manifest);
         }
         nc.enable_actor_debugging();

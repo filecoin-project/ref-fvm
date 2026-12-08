@@ -71,7 +71,9 @@ fn v6_actor_creation_and_code_cids() -> Result<()> {
     let recipient = create_bls_account(&mut tester, sender)?;
     let multisig = create_multisig(&mut tester, sender, multisig_code)?;
     let mut executor = tester.executor.take().context("missing test executor")?;
-    assert!(executor.context().network.builtin_actors_override.is_none());
+    #[expect(deprecated, reason = "checks V6 starts without an override")]
+    let host_override = executor.context().network.builtin_actors_override;
+    assert!(host_override.is_none());
     let account_id = executor
         .state_tree()
         .lookup_id(&recipient)?

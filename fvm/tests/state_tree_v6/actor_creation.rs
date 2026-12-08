@@ -150,31 +150,34 @@ fn init_promotes_existing_placeholder_to_evm() -> Result<()> {
     Ok(())
 }
 
-// V6 must return IllegalArgument for a CID missing from the execution manifest, even if
-// the on-chain manifest lists it. Checking the ID first would return Forbidden for an
-// occupied ID. A rejected call must leave a free ID available. V5 accepts the CID directly.
+// Checking the ID before the V6 root's manifest would return Forbidden for an occupied
+// ID. An unknown code must return IllegalArgument for either ID. V5 accepts it directly.
 #[test]
-fn create_actor_checks_the_v6_execution_manifest_before_the_target_id() -> Result<()> {
+fn create_actor_checks_the_v6_manifest_before_the_target_id() -> Result<()> {
     let store = MemoryBlockstore::default();
-    let (on_chain, old_code) = put_miner_manifest(&store, "(module)")?;
-    let (selected, new_code) = put_miner_manifest(&store, "(module (func))")?;
+    let (_, unknown_code) = put_miner_manifest(&store, "(module)")?;
+    let (manifest, miner_code) = put_miner_manifest(&store, "(module (func))")?;
     let actors = put_actors(&store, "storageminer")?;
-    let v6_root = put_root(&store, actors, on_chain)?;
+    let v6_root = put_root(&store, actors, manifest)?;
     let v5_root = StateTree::new(&store, StateTreeVersion::V5)?.flush()?;
     let mut network = NetworkConfig::new(NetworkVersion::V30);
-    network.override_actors(selected);
     let free_id = MINER_ID + 1;
     {
         let mut init = init_kernel(&store, v6_root, &network)?;
         for target in [free_id, MINER_ID] {
-            crate::expect_syscall_err!(IllegalArgument, init.create_actor(old_code, target, None));
+            crate::expect_syscall_err!(
+                IllegalArgument,
+                init.create_actor(unknown_code, target, None)
+            );
         }
-        init.create_actor(new_code, free_id, None)?;
-        assert_eq!(init.get_actor_code_cid(free_id)?, new_code);
+        init.create_actor(miner_code, free_id, None)?;
+        assert_eq!(init.get_actor_code_cid(free_id)?, miner_code);
     }
 
+    #[expect(deprecated, reason = "the empty V5 tree has no system actor")]
+    network.override_actors(manifest);
     let mut init = init_kernel(&store, v5_root, &network)?;
-    init.create_actor(old_code, free_id, None)?;
-    assert_eq!(init.get_actor_code_cid(free_id)?, old_code);
+    init.create_actor(unknown_code, free_id, None)?;
+    assert_eq!(init.get_actor_code_cid(free_id)?, unknown_code);
     Ok(())
 }

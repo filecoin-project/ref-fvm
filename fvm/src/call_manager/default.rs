@@ -367,13 +367,12 @@ where
             .into());
         }
 
-        if let Some(manifest) = self.state_tree().actor_manifest()
+        if let Some((_, manifest)) = self.state_tree().actor_manifest()
             && manifest.name_by_code(&code_id).is_none()
         {
             return Err(syscall_error!(
                 IllegalArgument,
-                "actor code {} is missing from the manifest",
-                code_id
+                "actor code {code_id} is missing from the manifest"
             )
             .into());
         }

@@ -14,6 +14,15 @@ const PLACEHOLDER_ACTOR_NAME: &str = "placeholder";
 const EAM_ACTOR_NAME: &str = "eam";
 const ETHACCOUNT_ACTOR_NAME: &str = "ethaccount";
 
+/// See [FIP-0123 type names](https://github.com/filecoin-project/FIPs/blob/50b7004cda1027b1ad98cc36da82926867cef762/FIPS/fip-0123.md#type-names).
+fn is_valid_type_name(name: &str) -> bool {
+    const MAX_TYPE_NAME_LEN: usize = 16;
+    matches!(name.len(), 1..=MAX_TYPE_NAME_LEN)
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
 /// A mapping of builtin actor CIDs to their respective types.
 pub struct Manifest {
     account_code: Cid,
@@ -93,21 +102,26 @@ impl Manifest {
             .with_context(|| format!("cannot find manifest root {manifest_root}"))?;
         let manifest = Self::load(store, &data, version)?;
 
-        // Each position has its own ID. A shorter lookup table means two entries shared a key.
-        ensure!(
-            manifest.by_name.len() == manifest.by_id.len(),
-            "duplicate actor name in manifest {manifest_root}"
-        );
-        ensure!(
-            manifest.by_code.len() == manifest.by_id.len(),
-            "duplicate actor code CID in manifest {manifest_root}"
-        );
+        // A shorter index retains only the last entry for a duplicate key.
+        if manifest.by_code.len() != manifest.by_id.len() {
+            for (id, code) in &manifest.by_id {
+                ensure!(
+                    manifest.id_by_code(code) == *id,
+                    "duplicate actor code CID {code} in manifest {manifest_root}"
+                );
+            }
+        }
+        if manifest.by_name.len() != manifest.by_id.len() {
+            for (code, (_, name)) in &manifest.by_code {
+                ensure!(
+                    manifest.code_by_name(name) == Some(code),
+                    "duplicate actor name {name:?} in manifest {manifest_root}"
+                );
+            }
+        }
         for name in manifest.by_name.keys() {
             ensure!(
-                (1..=16).contains(&name.len())
-                    && name
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()),
+                is_valid_type_name(name),
                 "invalid actor name {name:?} in manifest {manifest_root}"
             );
         }
@@ -253,15 +267,15 @@ mod tests {
         (root, data)
     }
 
+    // An actor's persisted name and the numeric ID returned by syscalls must select the same code.
     #[test]
     fn v6_resolves_names_and_preserves_type_ids() {
-        // An actor's persisted name and the numeric ID returned by syscalls must select the same code.
         let store = MemoryBlockstore::default();
         let mut entries = Manifest::DUMMY_CODES.to_vec();
         entries.push(("0123456789abcdef", id_cid(b"custom")));
         let (root, _) = store_manifest(&store, &entries, 1);
         let manifest = Manifest::load_v6(&store, &root).unwrap();
-        for ((name, code), id) in entries.into_iter().zip(1u32..) {
+        for (id, (name, code)) in (1u32..).zip(entries) {
             assert_eq!(manifest.code_by_name(name), Some(&code));
             assert_eq!(manifest.name_by_code(&code), Some(name));
             assert_eq!(manifest.code_by_id(id), Some(&code));
@@ -269,25 +283,36 @@ mod tests {
         }
     }
 
+    // V6 needs a unique name for every code it writes. Historical manifests used positional IDs.
     #[test]
     fn v6_rejects_ambiguous_or_invalid_actor_names() {
-        // V6 needs a unique name for every code it writes. Historical manifests used positional IDs.
         let store = MemoryBlockstore::default();
         let extra = id_cid(b"extra");
-        for entry in [
-            ("account", extra),
-            ("alias", Manifest::dummy().account_code),
-            ("", extra),
-            ("Bad", extra),
-            ("é", extra),
-            ("morethan16letters", extra),
-        ] {
+        let account = Manifest::dummy().account_code;
+        let duplicates = [
+            (
+                "account",
+                extra,
+                "duplicate actor name \"account\"".to_owned(),
+            ),
+            (
+                "alias",
+                account,
+                format!("duplicate actor code CID {account}"),
+            ),
+        ];
+        let invalid_names = ["", "Bad", "é", "morethan16letters"]
+            .map(|name| (name, extra, format!("invalid actor name {name:?}")));
+        for (name, code, reason) in duplicates.into_iter().chain(invalid_names) {
             let mut entries = Manifest::DUMMY_CODES.to_vec();
-            entries.push(entry);
+            entries.push((name, code));
             let (root, data) = store_manifest(&store, &entries, 1);
-            assert!(Manifest::load_v6(&store, &root).is_err(), "{entry:?}");
+            let error = Manifest::load_v6(&store, &root)
+                .err()
+                .expect("invalid V6 manifest");
+            assert_eq!(error.to_string(), format!("{reason} in manifest {root}"));
             let legacy = Manifest::load(&store, &data, 1).unwrap();
-            assert_eq!(legacy.id_by_code(&entry.1), entries.len() as u32);
+            assert_eq!(legacy.id_by_code(&code), entries.len() as u32);
         }
     }
 
