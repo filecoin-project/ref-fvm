@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
-use anyhow::{Context as _, anyhow};
+use anyhow::{Context as _, anyhow, ensure};
 use cid::Cid;
 use fvm_ipld_blockstore::{Block, Blockstore, Buffered};
 use fvm_ipld_encoding::{CborStore, DAG_CBOR};
@@ -93,12 +93,11 @@ where
         #[expect(deprecated, reason = "V5 hosts can still supply their own manifest")]
         let builtin_actors = match (state_tree.actor_manifest(), context.builtin_actors_override) {
             (Some((manifest_root, manifest)), host_override) => {
-                if let Some(supplied) = host_override
-                    && supplied != *manifest_root
-                {
-                    return Err(anyhow!(
+                if let Some(supplied) = host_override {
+                    ensure!(
+                        supplied == *manifest_root,
                         "V6 state root specifies manifest {manifest_root}, but the host supplied {supplied}"
-                    ));
+                    );
                 }
                 Arc::clone(manifest)
             }
