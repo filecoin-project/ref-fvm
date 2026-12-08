@@ -9,7 +9,6 @@ Changes to the reference FVM implementation.
 - Deprecate `NetworkConfig::builtin_actors_override` and `NetworkConfig::override_actors`. V5 still accepts a host override.
 - On V6 state trees, `create_actor` returns `IllegalArgument` if the requested code CID is absent from the execution manifest.
 - Deprecate the `install_actor` (`m2-native`) and `upgrade_actor` (`upgrade-actor`) syscalls and their Cargo features under FIP-0123. Removal is scheduled for the next major release.
-- Raise the minimum Wasmtime version to 48.0.11 for upstream security fixes. The workspace `serde_json` minimum is 1.0.157.
 
 ## 4.9.1 [2026-11-25]
 
