@@ -4,6 +4,8 @@ Changes to the reference FVM implementation.
 
 ## [Unreleased]
 
+## 2.13.2 (2026-12-08)
+
 - Raise the minimum Wasmtime version to 48.0.11 for upstream security fixes. The conformance runner now requires `serde_json` 1.0.157 or later.
 
 ## 2.13.1 (2026-11-25)
