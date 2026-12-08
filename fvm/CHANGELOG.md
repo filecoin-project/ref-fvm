@@ -4,6 +4,8 @@ Changes to the reference FVM implementation.
 
 ## [Unreleased]
 
+- Raise the minimum Wasmtime version to 48.0.11 for upstream security fixes. The conformance runner now requires `serde_json` 1.0.157 or later.
+
 ## 2.13.1 (2026-11-25)
 
 - Raise the minimum `wasmtime` to 48.0.10 so dependents resolve past the 48.0.9 and 48.0.10 advisories. The FVM's engine configuration doesn't reach the affected code. [#2387](https://github.com/filecoin-project/ref-fvm/pull/2387)
