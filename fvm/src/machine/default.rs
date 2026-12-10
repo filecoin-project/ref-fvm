@@ -102,15 +102,19 @@ where
                 Arc::clone(manifest)
             }
             (None, Some(manifest_cid)) => {
-                let (version, cid): (u32, Cid) = state_tree
+                let (version, entries_cid): (u32, Cid) = state_tree
                     .store()
                     .get_cbor(&manifest_cid)?
                     .context("failed to load actor manifest")?;
-                Arc::new(Manifest::load(state_tree.store(), &cid, version)?)
+                Arc::new(Manifest::load_entries(
+                    state_tree.store(),
+                    &entries_cid,
+                    version,
+                )?)
             }
             (None, None) => {
                 let (state, _) = SystemActorState::load(&state_tree)?;
-                Arc::new(Manifest::load(
+                Arc::new(Manifest::load_entries(
                     state_tree.store(),
                     &state.builtin_actors,
                     1,

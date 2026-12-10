@@ -19,7 +19,8 @@ pub fn fetch_builtin_code_cid(
     builtin_actors: &Cid,
     ver: u32,
 ) -> Result<(Cid, Cid, Cid, Cid, Cid)> {
-    let manifest = Manifest::load(blockstore, builtin_actors, ver).context(FailedToLoadManifest)?;
+    let manifest =
+        Manifest::load_entries(blockstore, builtin_actors, ver).context(FailedToLoadManifest)?;
     Ok((
         *manifest.get_system_code(),
         *manifest.get_init_code(),

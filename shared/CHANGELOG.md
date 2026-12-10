@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- BREAKING: Add `StateTreeVersion::V6` and mark `StateTreeVersion` as non-exhaustive. Downstream matches need a wildcard arm.
+- BREAKING: Add `StateTreeVersion::V6`. Callers that match each variant explicitly must handle V6.
 - Add the FIP-0123 wire types `ActorStateV6` and `ActorTypes`.
 
 ## 4.9.1 [2026-11-25]

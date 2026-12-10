@@ -4,7 +4,7 @@ Changes to the reference FVM implementation.
 
 ## [Unreleased]
 
-- BREAKING: The re-exported `StateTreeVersion` includes V6 and is non-exhaustive.
+- BREAKING: Add V6 to the re-exported `StateTreeVersion`. Callers that match each variant explicitly must handle V6.
 - Support FIP-0123 V6 state trees. Actor reads, writes, and builtin syscalls use the manifest linked from the state root. Machine startup rejects a different host-supplied manifest CID.
 - Deprecate `NetworkConfig::builtin_actors_override` and `NetworkConfig::override_actors`. V5 still accepts a host override.
 - On V6 state trees, `create_actor` returns `IllegalArgument` if the requested code CID is absent from the execution manifest.

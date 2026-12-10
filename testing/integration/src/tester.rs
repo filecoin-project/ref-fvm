@@ -81,12 +81,12 @@ where
 {
     pub fn new(
         nv: NetworkVersion,
-        stv: StateTreeVersion,
+        state_tree_version: StateTreeVersion,
         builtin_actors: Cid,
         blockstore: B,
     ) -> Result<Self> {
-        let state_tree = StateTree::new(blockstore, stv)?;
-        Self::with_state_tree(nv, stv, builtin_actors, state_tree)
+        let state_tree = StateTree::new(blockstore, state_tree_version)?;
+        Self::with_state_tree(nv, state_tree_version, builtin_actors, state_tree)
     }
 
     /// Creates a V6 tester whose machine reads the builtin manifest from the state root.
@@ -97,7 +97,7 @@ where
 
     fn with_state_tree(
         nv: NetworkVersion,
-        stv: StateTreeVersion,
+        state_tree_version: StateTreeVersion,
         builtin_actors: Cid,
         mut state_tree: StateTree<B>,
     ) -> Result<Self> {
@@ -113,7 +113,7 @@ where
             fetch_builtin_code_cid(blockstore, &manifest_data_cid, manifest_version)?;
 
         let init_state = init_actor::State::new_test(blockstore);
-        let builtin_actors_override = if stv == StateTreeVersion::V6 {
+        let builtin_actors_override = if state_tree_version == StateTreeVersion::V6 {
             set_sys_actor(&mut state_tree, [(); 0], sys_code_cid)?;
             None
         } else {

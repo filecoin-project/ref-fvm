@@ -7,26 +7,43 @@ use fvm_shared::address::Address;
 use fvm_shared::bigint::BigInt;
 use fvm_shared::econ::TokenAmount;
 use fvm_shared::state::{ActorState, ActorStateV6, ActorTypes, StateRoot, StateTreeVersion};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct ActorFixture {
+    #[serde(rename = "type")]
+    name: String,
+    head: String,
+    nonce: u64,
+    balance_atto: String,
+    delegated_address_hex: Option<String>,
+    cbor_hex: String,
+}
+
+#[derive(Deserialize)]
+struct InvalidActorFixture {
+    case: String,
+    cbor_hex: String,
+}
 
 // Rust and Lotus must produce identical bytes for the same actor. A Rust-only
 // round trip could still pass if the encoder and decoder both swapped two fields.
 #[test]
 fn actor_v6_matches_wire_fixtures() {
-    for row in include_str!("fixtures/actor_v6.csv").lines().skip(1) {
-        let [name, head, nonce, balance, address, cbor]: [&str; 6] =
-            row.split(',').collect::<Vec<_>>().try_into().unwrap();
+    let fixtures: Vec<ActorFixture> =
+        serde_json::from_str(include_str!("fixtures/actor_v6.json")).unwrap();
+    for fixture in fixtures {
         let actor = ActorStateV6 {
-            type_name: name.to_owned(),
-            state: head.parse().unwrap(),
-            sequence: nonce.parse().unwrap(),
-            balance: TokenAmount::from_atto(balance.parse::<BigInt>().unwrap()),
-            delegated_address: if address.is_empty() {
-                None
-            } else {
-                Some(Address::from_bytes(&hex::decode(address).unwrap()).unwrap())
-            },
+            type_name: fixture.name,
+            state: fixture.head.parse().unwrap(),
+            sequence: fixture.nonce,
+            balance: TokenAmount::from_atto(fixture.balance_atto.parse::<BigInt>().unwrap()),
+            delegated_address: fixture
+                .delegated_address_hex
+                .map(|address| Address::from_bytes(&hex::decode(address).unwrap()).unwrap()),
         };
-        let expected = hex::decode(cbor).unwrap();
+        let name = &actor.type_name;
+        let expected = hex::decode(fixture.cbor_hex).unwrap();
         assert_eq!(to_vec(&actor).unwrap(), expected, "{name}");
         // V5 expects a code CID in the first slot and must reject a V6 type name there.
         assert!(from_slice::<ActorState>(&expected).is_err(), "{name}");
@@ -42,13 +59,15 @@ fn actor_v6_matches_wire_fixtures() {
 // Even an actor without a delegated address must carry a null in the fifth slot.
 #[test]
 fn actor_v6_rejects_invalid_wire_fixtures() {
-    for row in include_str!("fixtures/actor_v6_invalid.csv")
-        .lines()
-        .skip(1)
-    {
-        let (case, cbor) = row.split_once(',').unwrap();
-        let bytes = hex::decode(cbor).unwrap();
-        assert!(from_slice::<ActorStateV6>(&bytes).is_err(), "{case}");
+    let fixtures: Vec<InvalidActorFixture> =
+        serde_json::from_str(include_str!("fixtures/actor_v6_invalid.json")).unwrap();
+    for fixture in fixtures {
+        let bytes = hex::decode(fixture.cbor_hex).unwrap();
+        assert!(
+            from_slice::<ActorStateV6>(&bytes).is_err(),
+            "{}",
+            fixture.case
+        );
     }
 }
 

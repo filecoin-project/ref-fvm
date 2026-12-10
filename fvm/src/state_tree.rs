@@ -25,6 +25,7 @@ enum ActorHamt<S> {
     V5(Hamt<S, ActorState>),
     V6 {
         hamt: Hamt<S, ActorStateV6>,
+        /// Bundle manifest root linked from [`ActorTypes`].
         manifest_root: Cid,
         manifest: Arc<Manifest>,
     },

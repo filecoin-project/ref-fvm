@@ -86,7 +86,7 @@ fn custom_bundle() -> Result<()> {
     let entries: Vec<(String, Cid)> = blockstore
         .get_cbor(&data)?
         .context("bundle manifest entries missing")?;
-    let manifest = Manifest::load(&blockstore, &data, version)?;
+    let manifest = Manifest::load_entries(&blockstore, &data, version)?;
     println!("CAR root: {root}\nManifest: {data} (version {version})");
 
     let mut names = HashSet::new();

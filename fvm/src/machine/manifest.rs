@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0, MIT
 use std::collections::HashMap;
 
-use anyhow::{Context, anyhow, ensure};
+use anyhow::{Context, ensure};
 use cid::Cid;
 use fvm_ipld_blockstore::Blockstore;
 use fvm_ipld_encoding::CborStore;
@@ -79,28 +79,30 @@ impl Manifest {
         Self::new(Self::DUMMY_CODES.iter().copied()).unwrap()
     }
 
-    /// Load the entries of a manifest with the given format version.
-    pub fn load<B: Blockstore>(bs: &B, root_cid: &Cid, ver: u32) -> anyhow::Result<Manifest> {
-        if ver != 1 {
-            return Err(anyhow!("unsupported manifest version {}", ver));
-        }
+    /// Alias for [`Self::load_entries`].
+    pub fn load<B: Blockstore>(bs: &B, entries_cid: &Cid, ver: u32) -> anyhow::Result<Manifest> {
+        Self::load_entries(bs, entries_cid, ver)
+    }
 
-        let vec: Vec<(String, Cid)> = match bs.get_cbor(root_cid)? {
-            Some(vec) => vec,
-            None => {
-                return Err(anyhow!("cannot find manifest root cid {}", root_cid));
-            }
-        };
-
-        Manifest::new(vec)
+    /// Load the name-to-code entries linked from a manifest of the given format version.
+    pub fn load_entries<B: Blockstore>(
+        bs: &B,
+        entries_cid: &Cid,
+        ver: u32,
+    ) -> anyhow::Result<Manifest> {
+        ensure!(ver == 1, "unsupported manifest version {ver}");
+        let entries: Vec<(String, Cid)> = bs
+            .get_cbor(entries_cid)?
+            .with_context(|| format!("cannot find manifest entries {entries_cid}"))?;
+        Self::new(entries)
     }
 
     /// Load the bundle manifest linked by a V6 state's `ActorTypes`.
     pub(crate) fn load_v6(store: &impl Blockstore, manifest_root: &Cid) -> anyhow::Result<Self> {
-        let (version, data): (u32, Cid) = store
+        let (version, entries_cid): (u32, Cid) = store
             .get_cbor(manifest_root)?
             .with_context(|| format!("cannot find manifest root {manifest_root}"))?;
-        let manifest = Self::load(store, &data, version)?;
+        let manifest = Self::load_entries(store, &entries_cid, version)?;
 
         // A shorter index retains only the last entry for a duplicate key.
         if manifest.by_code.len() != manifest.by_id.len() {
@@ -301,7 +303,7 @@ mod tests {
                 format!("duplicate actor code CID {account}"),
             ),
         ];
-        let invalid_names = ["", "Bad", "é", "morethan16letters"]
+        let invalid_names = ["", "actor ", "actor$", "Bad", "é", "morethan16letters"]
             .map(|name| (name, extra, format!("invalid actor name {name:?}")));
         for (name, code, reason) in duplicates.into_iter().chain(invalid_names) {
             let mut entries = Manifest::DUMMY_CODES.to_vec();
@@ -311,7 +313,7 @@ mod tests {
                 .err()
                 .expect("invalid V6 manifest");
             assert_eq!(error.to_string(), format!("{reason} in manifest {root}"));
-            let legacy = Manifest::load(&store, &data, 1).unwrap();
+            let legacy = Manifest::load_entries(&store, &data, 1).unwrap();
             assert_eq!(legacy.id_by_code(&code), entries.len() as u32);
         }
     }
