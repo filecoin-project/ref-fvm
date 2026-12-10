@@ -38,13 +38,10 @@ const POWER_ADDRESS: Address = Address::new_id(4);
 const VERIFREG_ADDRESS: Address = Address::new_id(6);
 const DATACAP_ADDRESS: Address = Address::new_id(7);
 
-#[cfg(feature = "nv30-dev")]
 #[path = "custom_bundle/v6.rs"]
 mod v6;
 
-fn import_custom_bundle(blockstore: &MemoryBlockstore) -> Result<Cid> {
-    let car_path = std::env::var_os("FVM_ACTORS_BUNDLE")
-        .context("set FVM_ACTORS_BUNDLE to the CAR file to test")?;
+fn import_custom_bundle(blockstore: &MemoryBlockstore, car_path: impl AsRef<Path>) -> Result<Cid> {
     // Cargo runs tests from the package directory; relative bundle paths use the workspace root.
     let car_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -79,7 +76,9 @@ fn custom_bundle() -> Result<()> {
     println!("Execution baseline: NV{TEST_NETWORK_VERSION}");
 
     let blockstore = MemoryBlockstore::default();
-    let root = import_custom_bundle(&blockstore)?;
+    let car_path = std::env::var_os("FVM_ACTORS_BUNDLE")
+        .context("set FVM_ACTORS_BUNDLE to the CAR file to test")?;
+    let root = import_custom_bundle(&blockstore, car_path)?;
     let (version, data): (u32, Cid) = blockstore
         .get_cbor(&root)?
         .context("bundle manifest root missing")?;

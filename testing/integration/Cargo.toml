@@ -28,6 +28,7 @@ ambassador = { workspace = true }
 
 [dev-dependencies]
 fvm_ipld_hamt = { workspace = true }
+multihash-codetable = { workspace = true, features = ["sha2"] }
 actors = { package = "fil_builtin_actors_bundle", git = "https://github.com/filecoin-project/builtin-actors", branch = "master" }
 fvm_test_actors = { workspace = true }
 fvm_gas_calibration_shared = { workspace = true }
@@ -41,7 +42,6 @@ criterion = { workspace = true }
 
 [features]
 default = []
-nv30-dev = ["fvm/nv30-dev"]
 m2-native = []
 calibration = ["fvm/gas_calibration"]
 

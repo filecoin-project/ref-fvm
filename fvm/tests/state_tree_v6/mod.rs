@@ -14,7 +14,6 @@ use fvm_shared::state::{ActorState, ActorStateV6, ActorTypes, StateRoot, StateTr
 use fvm_shared::{HAMT_BIT_WIDTH, IPLD_RAW};
 use multihash_codetable::Code::Blake2b256;
 
-#[cfg(feature = "nv30-dev")]
 mod actor_creation;
 
 const MINER_ID: u64 = 100;
@@ -67,7 +66,6 @@ fn put_root(store: &MemoryBlockstore, actors: Cid, manifest: Cid) -> Result<Cid>
     )
 }
 
-#[cfg(feature = "nv30-dev")]
 fn miner_manifest_returning(store: &MemoryBlockstore, value: u8) -> Result<(Cid, Cid)> {
     let wasm = format!(
         r#"(module
@@ -85,7 +83,6 @@ fn miner_manifest_returning(store: &MemoryBlockstore, value: u8) -> Result<(Cid,
 
 // A code-only upgrade can leave the actor records identical. Replaying the earlier root
 // on the same engine must execute its miner Wasm even after the later code has run.
-#[cfg(feature = "nv30-dev")]
 #[test]
 fn machine_resolves_actors_through_its_own_root() -> Result<()> {
     use crate::dummy::DummyExterns;
@@ -151,7 +148,6 @@ fn machine_resolves_actors_through_its_own_root() -> Result<()> {
 
 // Replacing the miner's code would change replay. Adding a type would let Init create
 // an actor the state root cannot resolve.
-#[cfg(feature = "nv30-dev")]
 #[test]
 #[expect(deprecated, reason = "tests matching and mismatched host overrides")]
 fn v6_host_manifest_must_match_the_state_root() -> Result<()> {
@@ -192,7 +188,6 @@ fn v6_host_manifest_must_match_the_state_root() -> Result<()> {
 }
 
 // A valid host manifest cannot rescue a state root that links an unsupported manifest version.
-#[cfg(feature = "nv30-dev")]
 #[test]
 fn v6_rejects_an_invalid_root_manifest_even_with_a_valid_override() -> Result<()> {
     use crate::dummy::DummyExterns;
@@ -217,6 +212,44 @@ fn v6_rejects_an_invalid_root_manifest_even_with_a_valid_override() -> Result<()
         format!("{error:#}").contains("unsupported manifest version 2"),
         "{error:#}"
     );
+    Ok(())
+}
+
+// A V6 machine must reject an unsupported hash on either manifest link even when both blocks exist.
+#[test]
+fn v6_rejects_unsupported_manifest_hashes_at_startup() -> Result<()> {
+    use crate::dummy::DummyExterns;
+    use fvm::machine::{DefaultMachine, NetworkConfig};
+    use fvm_ipld_encoding::{DAG_CBOR, to_vec};
+    use fvm_shared::version::NetworkVersion;
+    use multihash_codetable::Code::Sha2_256;
+
+    let store = MemoryBlockstore::default();
+    let actors = Hamt::<_, ActorStateV6>::new_with_bit_width(&store, HAMT_BIT_WIDTH).flush()?;
+    let network = NetworkConfig::new(NetworkVersion::V30);
+    let entries_block = Block::new(DAG_CBOR, to_vec(&Manifest::DUMMY_CODES)?);
+    let entries = store.put(Blake2b256, &entries_block)?;
+    let sha_entries = store.put(Sha2_256, &entries_block)?;
+    let short_entries = Cid::new_v1(entries.codec(), entries.hash().truncate(31));
+    store.put_keyed(&short_entries, entries_block.as_ref())?;
+
+    for (root_hash, data, rejected_link) in [
+        (Sha2_256, entries, "manifest root"),
+        (Blake2b256, sha_entries, "manifest entries"),
+        (Blake2b256, short_entries, "manifest entries"),
+    ] {
+        let manifest = store.put_cbor(&(1u32, data), root_hash)?;
+        let root = put_root(&store, actors, manifest)?;
+        let context = network.for_epoch(0, 0, root);
+        let error = DefaultMachine::new(&context, store.clone(), DummyExterns)
+            .err()
+            .expect("V6 machine accepted an unsupported manifest hash");
+        let message = format!("{error:#}");
+        assert!(
+            message.contains(rejected_link) && message.contains("expected 32-byte BLAKE2b-256"),
+            "{message}"
+        );
+    }
     Ok(())
 }
 

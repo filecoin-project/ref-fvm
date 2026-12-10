@@ -6,6 +6,7 @@ use anyhow::{Context, ensure};
 use cid::Cid;
 use fvm_ipld_blockstore::Blockstore;
 use fvm_ipld_encoding::CborStore;
+use multihash_codetable::Code;
 
 const ACCOUNT_ACTOR_NAME: &str = "account";
 const INIT_ACTOR_NAME: &str = "init";
@@ -21,6 +22,17 @@ fn is_valid_type_name(name: &str) -> bool {
         && name
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+fn check_manifest_hash(block: &str, cid: &Cid) -> anyhow::Result<()> {
+    let hash = cid.hash();
+    ensure!(
+        hash.code() == u64::from(Code::Blake2b256) && hash.size() == 32,
+        "{block} CID {cid} uses multihash {:#x} ({} bytes), expected 32-byte BLAKE2b-256",
+        hash.code(),
+        hash.size()
+    );
+    Ok(())
 }
 
 /// A mapping of builtin actor CIDs to their respective types.
@@ -99,9 +111,11 @@ impl Manifest {
 
     /// Load the bundle manifest linked by a V6 state's `ActorTypes`.
     pub(crate) fn load_v6(store: &impl Blockstore, manifest_root: &Cid) -> anyhow::Result<Self> {
+        check_manifest_hash("manifest root", manifest_root)?;
         let (version, entries_cid): (u32, Cid) = store
             .get_cbor(manifest_root)?
             .with_context(|| format!("cannot find manifest root {manifest_root}"))?;
+        check_manifest_hash("manifest entries", &entries_cid)?;
         let manifest = Self::load_entries(store, &entries_cid, version)?;
 
         // A shorter index retains only the last entry for a duplicate key.
