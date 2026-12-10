@@ -14,6 +14,7 @@ use fvm_shared::state::{ActorState, ActorStateV6, ActorTypes, StateRoot, StateTr
 use fvm_shared::{HAMT_BIT_WIDTH, IPLD_RAW};
 use multihash_codetable::Code::Blake2b256;
 
+#[cfg(feature = "nv30-dev")]
 mod actor_creation;
 
 const MINER_ID: u64 = 100;
@@ -66,6 +67,7 @@ fn put_root(store: &MemoryBlockstore, actors: Cid, manifest: Cid) -> Result<Cid>
     )
 }
 
+#[cfg(feature = "nv30-dev")]
 fn miner_manifest_returning(store: &MemoryBlockstore, value: u8) -> Result<(Cid, Cid)> {
     let wasm = format!(
         r#"(module
@@ -83,6 +85,7 @@ fn miner_manifest_returning(store: &MemoryBlockstore, value: u8) -> Result<(Cid,
 
 // A code-only upgrade can leave the actor records identical. Replaying the earlier root
 // on the same engine must execute its miner Wasm even after the later code has run.
+#[cfg(feature = "nv30-dev")]
 #[test]
 fn machine_resolves_actors_through_its_own_root() -> Result<()> {
     use crate::dummy::DummyExterns;
@@ -148,6 +151,7 @@ fn machine_resolves_actors_through_its_own_root() -> Result<()> {
 
 // Replacing the miner's code would change replay. Adding a type would let Init create
 // an actor the state root cannot resolve.
+#[cfg(feature = "nv30-dev")]
 #[test]
 #[expect(deprecated, reason = "tests matching and mismatched host overrides")]
 fn v6_host_manifest_must_match_the_state_root() -> Result<()> {
@@ -188,6 +192,7 @@ fn v6_host_manifest_must_match_the_state_root() -> Result<()> {
 }
 
 // A valid host manifest cannot rescue a state root that links an unsupported manifest version.
+#[cfg(feature = "nv30-dev")]
 #[test]
 fn v6_rejects_an_invalid_root_manifest_even_with_a_valid_override() -> Result<()> {
     use crate::dummy::DummyExterns;
@@ -216,6 +221,7 @@ fn v6_rejects_an_invalid_root_manifest_even_with_a_valid_override() -> Result<()
 }
 
 // A V6 machine must reject an unsupported hash on either manifest link even when both blocks exist.
+#[cfg(feature = "nv30-dev")]
 #[test]
 fn v6_rejects_unsupported_manifest_hashes_at_startup() -> Result<()> {
     use crate::dummy::DummyExterns;

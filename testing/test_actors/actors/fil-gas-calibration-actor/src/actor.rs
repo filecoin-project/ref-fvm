@@ -3,7 +3,7 @@
 use anyhow::{Result, anyhow};
 use cid::Cid;
 use fvm_gas_calibration_shared::*;
-use fvm_ipld_encoding::{DAG_CBOR, IPLD_RAW};
+use fvm_ipld_encoding::{DAG_CBOR, IPLD_RAW, RawBytes};
 use fvm_sdk::message::params_raw;
 use fvm_sdk::vm::abort;
 use fvm_shared::address::{Address, Protocol};
@@ -55,6 +55,7 @@ fn dispatch(method: Method, params_ptr: u32) -> Result<()> {
         Method::OnSend => dispatch_to(on_send, params_ptr),
         Method::OnEvent => dispatch_to(on_event, params_ptr),
         Method::OnScanIpldLinks => dispatch_to(on_scan_ipld_links, params_ptr),
+        Method::OnReadCborBlock => dispatch_to(on_read_cbor_block, params_ptr),
     }
 }
 
@@ -104,6 +105,21 @@ fn on_block(p: OnBlockParams) -> Result<()> {
         let _ = fvm_sdk::ipld::get(k)?;
     }
 
+    Ok(())
+}
+
+fn on_read_cbor_block(data: RawBytes) -> Result<()> {
+    let cid = fvm_sdk::ipld::put(
+        SupportedHashes::Blake2b256.into(),
+        32,
+        DAG_CBOR,
+        data.bytes(),
+    )?;
+    let loaded = fvm_sdk::ipld::get(&cid)?;
+    anyhow::ensure!(
+        loaded == data.bytes(),
+        "DAG-CBOR fixture did not round-trip"
+    );
     Ok(())
 }
 

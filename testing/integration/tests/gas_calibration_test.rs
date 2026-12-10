@@ -566,6 +566,75 @@ fn on_scan_cbor_fields() {
     }
 }
 
+// Measure the encoded sector value in isolation from its containing AMT leaf.
+#[test]
+#[cfg(feature = "calibration")]
+fn on_fetch_sector_record() {
+    // Mainnet f02826588, sector 0, epoch 6619572. First record in leaf
+    // bafy2bzacedqx6b6ei5li2npz5k4jblsbhg2lcnkiv6ihggwgiq2qvhua4d6ro.
+    let record = fvm_ipld_encoding::RawBytes::new(
+        hex::decode(concat!(
+            "900008d82a5829000182e20381e8022099eaf943bf59fbb2",
+            "2128456fd03574f0974e3c845e6b5efd9af4f6cf71407d40",
+            "801a004233d41a0071c730404800700de000000000490012",
+            "969c6cc44ee3d7f6f61a0063c574f6f601470029537f21e289",
+        ))
+        .unwrap(),
+    );
+    assert_eq!(record.len(), 97);
+    let ret = instantiate_tester().execute_or_die(Method::OnReadCborBlock as u64, &record);
+    let gas = mean_block_fetch_gas(&ret.exec_trace, 1);
+    println!(
+        "standalone_sector_record bytes={} fetch_gas={gas}",
+        record.len()
+    );
+}
+
+#[cfg(feature = "calibration")]
+fn mean_block_fetch_gas(
+    trace: &[fvm::trace::ExecutionEvent],
+    expected_fetches: usize,
+) -> fvm::gas::Gas {
+    use fvm::trace::ExecutionEvent;
+
+    // Both put and get scan links. Count only the open/read pair issued by get.
+    let fetch_charges = [
+        "OnSyscall",
+        "OnBlockOpenBase",
+        "OnScanIpldLinks",
+        "OnBlockOpen",
+        "OnSyscall",
+        "OnBlockRead",
+    ];
+    let charges: Vec<_> = trace
+        .iter()
+        .filter_map(|event| match event {
+            ExecutionEvent::GasCharge(charge) if charge.name.starts_with("On") => Some(charge),
+            _ => None,
+        })
+        .collect();
+    let mut fetch_count = 0;
+    let mut fetch_milligas = 0;
+    for window in charges.windows(fetch_charges.len()) {
+        if window
+            .iter()
+            .map(|charge| charge.name.as_ref())
+            .eq(fetch_charges)
+        {
+            fetch_count += 1;
+            fetch_milligas += window
+                .iter()
+                .map(|charge| charge.total().as_milligas())
+                .sum::<u64>();
+        }
+    }
+    assert_eq!(
+        fetch_count, expected_fetches,
+        "expected one complete block fetch per iteration"
+    );
+    fvm::gas::Gas::from_milligas(fetch_milligas / fetch_count as u64)
+}
+
 // Scan CBOR Links, keeping the fields constant (10,000).
 #[test]
 #[cfg(feature = "calibration")]
@@ -599,6 +668,11 @@ fn on_scan_cbor_links() {
             panic!("message execution failed: {failure}");
         }
         assert_eq!(ret.msg_receipt.exit_code, ExitCode::OK);
+
+        let mean_fetch_gas = mean_block_fetch_gas(&ret.exec_trace, iterations);
+        println!(
+            "fields={field_count} links={lc} fetches={iterations} mean_fetch_gas={mean_fetch_gas}"
+        );
 
         let mut iter_obs: HashMap<String, Vec<Obs>> = Default::default();
 

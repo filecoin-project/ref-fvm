@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0, MIT
 
 use std::collections::HashMap;
-use std::process::Command;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use cid::Cid;
 use fvm::call_manager::{CallManager, DefaultCallManager};
 use fvm::engine::EnginePool;
@@ -24,40 +23,14 @@ use fvm_shared::address::Address;
 use fvm_shared::econ::TokenAmount;
 use fvm_shared::state::{ActorStateV6, ActorTypes, StateRoot, StateTreeVersion};
 use fvm_shared::version::NetworkVersion;
-use multihash_codetable::{Code, MultihashDigest};
 
 use super::{DEFAULT_GAS, create_bls_account, create_multisig, import_custom_bundle};
-
-const ACTORS_RELEASE: &str = "v20.0.0-rc1";
-
-fn download_release_asset(name: &str) -> Result<Vec<u8>> {
-    let url = format!(
-        "https://github.com/filecoin-project/builtin-actors/releases/download/{ACTORS_RELEASE}/{name}"
-    );
-    let output = Command::new("curl")
-        .args(["-fsSL", "--retry", "3", &url])
-        .output()
-        .with_context(|| format!("downloading {url}"))?;
-    ensure!(
-        output.status.success(),
-        "{url}: {}",
-        String::from_utf8_lossy(&output.stderr).trim()
-    );
-    Ok(output.stdout)
-}
 
 fn import_v20_bundle(store: &MemoryBlockstore) -> Result<Cid> {
     if let Some(path) = std::env::var_os("FVM_ACTORS_BUNDLE") {
         return import_custom_bundle(store, path);
     }
-    let car = download_release_asset("builtin-actors-mainnet.car")?;
-    let checksum = download_release_asset("builtin-actors-mainnet.sha256")?;
-    let digest = hex::encode(Code::Sha2_256.digest(&car).digest());
-    ensure!(
-        std::str::from_utf8(&checksum)?.split_whitespace().next() == Some(digest.as_str()),
-        "SHA-256 mismatch for the {ACTORS_RELEASE} mainnet bundle"
-    );
-    bundle::import_bundle(store, &car)
+    bundle::import_bundle(store, actors::BUNDLE_CAR)
 }
 
 // A message can succeed with the right in-memory code even if V6 persists the wrong type.
