@@ -4,6 +4,7 @@ Changes to the reference FVM implementation.
 
 ## [Unreleased]
 
+- Network version 30 support is now enabled by default; the nv30-dev feature flag was removed.
 - BREAKING: Add V6 to the re-exported `StateTreeVersion`. Callers that match each variant explicitly must handle V6.
 - Support FIP-0123 V6 state trees. Actor reads, writes, and builtin syscalls use the manifest linked from the state root. Machine startup rejects a different host-supplied manifest CID.
 - Deprecate `NetworkConfig::builtin_actors_override` and `NetworkConfig::override_actors`. V5 still accepts a host override.

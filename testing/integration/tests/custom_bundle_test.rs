@@ -38,7 +38,6 @@ const POWER_ADDRESS: Address = Address::new_id(4);
 const VERIFREG_ADDRESS: Address = Address::new_id(6);
 const DATACAP_ADDRESS: Address = Address::new_id(7);
 
-#[cfg(feature = "nv30-dev")]
 #[path = "custom_bundle/v6.rs"]
 mod v6;
 
