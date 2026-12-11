@@ -411,7 +411,9 @@ fn on_verify_signature() {
                 (addr, sig)
             }
             SignatureType::BLS => {
-                let sk = bls_signatures::PrivateKey::generate(&mut rng);
+                let mut ikm = [0; 32];
+                rng.fill_bytes(&mut ikm);
+                let sk = bls_signatures::PrivateKey::new(ikm);
                 let pk = sk.public_key();
                 let addr = Address::new_bls(&pk.as_bytes()).unwrap();
                 let sig = sk.sign(&data).as_bytes();
@@ -465,7 +467,9 @@ fn on_verify_bls_aggregate() {
         for _ in 0..n {
             let mut data = vec![0u8; 100];
             rng.fill_bytes(&mut data);
-            let sk = bls_signatures::PrivateKey::generate(&mut rng);
+            let mut ikm = [0; 32];
+            rng.fill_bytes(&mut ikm);
+            let sk = bls_signatures::PrivateKey::new(ikm);
             let pk = sk.public_key();
             let sig = sk.sign(&data);
 
