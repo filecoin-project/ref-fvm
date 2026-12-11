@@ -41,7 +41,6 @@ criterion = { workspace = true }
 
 [features]
 default = []
-nv30-dev = ["fvm/nv30-dev"]
 m2-native = []
 calibration = ["fvm/gas_calibration"]
 
