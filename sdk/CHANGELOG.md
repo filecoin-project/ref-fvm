@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 4.10.0 [2026-12-11]
+
 - Deprecate the `install_actor` (`m2-native`) and `upgrade_actor` (`upgrade-actor`) syscalls and their Cargo features under FIP-0123. Removal is scheduled for the next major release.
 
 ## 4.9.1 [2026-11-25]

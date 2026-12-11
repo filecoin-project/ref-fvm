@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 4.10.0 [2026-12-11]
+
 - BREAKING: Add `StateTreeVersion::V6`. Callers that match each variant explicitly must handle V6.
 - Add the FIP-0123 wire types `ActorStateV6` and `ActorTypes`.
 
