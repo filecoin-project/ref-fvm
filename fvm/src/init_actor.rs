@@ -35,6 +35,7 @@ pub struct State {
     pub address_map: Cid,
     pub next_id: ActorID,
     pub network_name: String,
+    /// List of installed code CIDs in the legacy `m2-native` state layout.
     #[cfg(feature = "m2-native")]
     pub installed_actors: Cid,
 }

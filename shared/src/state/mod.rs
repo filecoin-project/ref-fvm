@@ -26,14 +26,15 @@ pub enum StateTreeVersion {
     V2,
     /// Corresponds to actors = v4
     V3,
-    /// Corresponds to actors >= v5
+    /// Corresponds to actors v5 through v9.
     V4,
-    /// Corresponding to actors >= v10
+    /// Introduced with actors v10. Adds the optional delegated address to the actor record.
     V5,
+    /// Actors carry the type name from the state root's manifest (FIP-0123).
+    V6,
 }
 
-/// State root information. Contains information about the version of the state tree,
-/// the root of the tree, and a link to the information about the tree.
+/// State root tuple used from V1 onward. V0 links directly to the actors HAMT.
 #[derive(Deserialize_tuple, Serialize_tuple)]
 pub struct StateRoot {
     /// State tree version
@@ -42,7 +43,7 @@ pub struct StateRoot {
     /// Actors tree. The structure depends on the state root version.
     pub actors: Cid,
 
-    /// Info. The structure depends on the state root version.
+    /// Link to [`StateInfo0`] in V1–V5 or [`ActorTypes`] in V6.
     pub info: Cid,
 }
 
@@ -50,6 +51,15 @@ pub struct StateRoot {
 #[derive(Default, Deserialize, Serialize)]
 #[serde(transparent)]
 pub struct StateInfo0([(); 0]);
+
+/// Bundle metadata linked from a V6 state root.
+#[derive(PartialEq, Eq, Clone, Debug, Serialize_tuple, Deserialize_tuple)]
+pub struct ActorTypes {
+    /// Major version of the builtin actors bundle, used by state readers to select decoders.
+    pub actors_version: u64,
+    /// Link to the bundle manifest root, which in turn links to the name-to-code entries.
+    pub manifest: Cid,
+}
 
 /// State of all actor implementations.
 #[derive(PartialEq, Eq, Clone, Debug, Serialize_tuple, Deserialize_tuple)]
@@ -65,6 +75,16 @@ pub struct ActorState {
     /// The actor's "delegated" address, if assigned.
     ///
     /// This field is set on actor creation and never modified.
+    pub delegated_address: Option<Address>,
+}
+
+/// On-chain V6 actor record. Its type name resolves to code in the same state root's manifest.
+#[derive(PartialEq, Eq, Clone, Debug, Serialize_tuple, Deserialize_tuple)]
+pub struct ActorStateV6 {
+    pub type_name: String,
+    pub state: Cid,
+    pub sequence: u64,
+    pub balance: TokenAmount,
     pub delegated_address: Option<Address>,
 }
 

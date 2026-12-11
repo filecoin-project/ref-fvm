@@ -18,9 +18,9 @@ fn bench_compile(c: &mut Criterion) {
         let blockstore = MemoryBlockstore::default();
         let bundle_cid = bundle::import_bundle(&blockstore, actors::BUNDLE_CAR).unwrap();
 
-        let (manifest_version, manifest_cid): (u32, Cid) =
+        let (manifest_version, entries_cid): (u32, Cid) =
             blockstore.get_cbor(&bundle_cid).unwrap().unwrap();
-        let manifest = Manifest::load(&blockstore, &manifest_cid, manifest_version).unwrap();
+        let manifest = Manifest::load_entries(&blockstore, &entries_cid, manifest_version).unwrap();
         let nc = NetworkConfig::new(NetworkVersion::V21);
         b.iter_batched(
             || EnginePool::new((&nc).into()).unwrap(),

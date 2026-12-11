@@ -367,6 +367,16 @@ where
             .into());
         }
 
+        if let Some((_, manifest)) = self.state_tree().actor_manifest()
+            && manifest.name_by_code(&code_id).is_none()
+        {
+            return Err(syscall_error!(
+                IllegalArgument,
+                "actor code {code_id} is missing from the manifest"
+            )
+            .into());
+        }
+
         // Check to make sure the actor doesn't exist, or is a placeholder.
         let actor = match self.get_actor(actor_id)? {
             // Replace the placeholder

@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0, MIT
 use std::collections::HashMap;
 
-use anyhow::{Context, anyhow};
+use anyhow::{Context, ensure};
 use cid::Cid;
 use fvm_ipld_blockstore::Blockstore;
 use fvm_ipld_encoding::CborStore;
+use multihash_codetable::Code;
 
 const ACCOUNT_ACTOR_NAME: &str = "account";
 const INIT_ACTOR_NAME: &str = "init";
@@ -13,6 +14,26 @@ const SYSTEM_ACTOR_NAME: &str = "system";
 const PLACEHOLDER_ACTOR_NAME: &str = "placeholder";
 const EAM_ACTOR_NAME: &str = "eam";
 const ETHACCOUNT_ACTOR_NAME: &str = "ethaccount";
+
+/// See [FIP-0123 type names](https://github.com/filecoin-project/FIPs/blob/50b7004cda1027b1ad98cc36da82926867cef762/FIPS/fip-0123.md#type-names).
+fn is_valid_type_name(name: &str) -> bool {
+    const MAX_TYPE_NAME_LEN: usize = 16;
+    matches!(name.len(), 1..=MAX_TYPE_NAME_LEN)
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+fn check_manifest_hash(block: &str, cid: &Cid) -> anyhow::Result<()> {
+    let hash = cid.hash();
+    ensure!(
+        hash.code() == u64::from(Code::Blake2b256) && hash.size() == 32,
+        "{block} CID {cid} uses multihash {:#x} ({} bytes), expected 32-byte BLAKE2b-256",
+        hash.code(),
+        hash.size()
+    );
+    Ok(())
+}
 
 /// A mapping of builtin actor CIDs to their respective types.
 pub struct Manifest {
@@ -24,7 +45,8 @@ pub struct Manifest {
     ethaccount_code: Cid,
 
     by_id: HashMap<u32, Cid>,
-    by_code: HashMap<Cid, u32>,
+    by_code: HashMap<Cid, (u32, String)>,
+    by_name: HashMap<String, Cid>,
 }
 
 /// Create an "id CID" (for testing).
@@ -69,20 +91,57 @@ impl Manifest {
         Self::new(Self::DUMMY_CODES.iter().copied()).unwrap()
     }
 
-    /// Load a manifest from the blockstore.
-    pub fn load<B: Blockstore>(bs: &B, root_cid: &Cid, ver: u32) -> anyhow::Result<Manifest> {
-        if ver != 1 {
-            return Err(anyhow!("unsupported manifest version {}", ver));
-        }
+    /// Alias for [`Self::load_entries`].
+    pub fn load<B: Blockstore>(bs: &B, entries_cid: &Cid, ver: u32) -> anyhow::Result<Manifest> {
+        Self::load_entries(bs, entries_cid, ver)
+    }
 
-        let vec: Vec<(String, Cid)> = match bs.get_cbor(root_cid)? {
-            Some(vec) => vec,
-            None => {
-                return Err(anyhow!("cannot find manifest root cid {}", root_cid));
+    /// Load the name-to-code entries linked from a manifest of the given format version.
+    pub fn load_entries<B: Blockstore>(
+        bs: &B,
+        entries_cid: &Cid,
+        ver: u32,
+    ) -> anyhow::Result<Manifest> {
+        ensure!(ver == 1, "unsupported manifest version {ver}");
+        let entries: Vec<(String, Cid)> = bs
+            .get_cbor(entries_cid)?
+            .with_context(|| format!("cannot find manifest entries {entries_cid}"))?;
+        Self::new(entries)
+    }
+
+    /// Load the bundle manifest linked by a V6 state's `ActorTypes`.
+    pub(crate) fn load_v6(store: &impl Blockstore, manifest_root: &Cid) -> anyhow::Result<Self> {
+        check_manifest_hash("manifest root", manifest_root)?;
+        let (version, entries_cid): (u32, Cid) = store
+            .get_cbor(manifest_root)?
+            .with_context(|| format!("cannot find manifest root {manifest_root}"))?;
+        check_manifest_hash("manifest entries", &entries_cid)?;
+        let manifest = Self::load_entries(store, &entries_cid, version)?;
+
+        // A shorter index retains only the last entry for a duplicate key.
+        if manifest.by_code.len() != manifest.by_id.len() {
+            for (id, code) in &manifest.by_id {
+                ensure!(
+                    manifest.id_by_code(code) == *id,
+                    "duplicate actor code CID {code} in manifest {manifest_root}"
+                );
             }
-        };
-
-        Manifest::new(vec)
+        }
+        if manifest.by_name.len() != manifest.by_id.len() {
+            for (code, (_, name)) in &manifest.by_code {
+                ensure!(
+                    manifest.code_by_name(name) == Some(code),
+                    "duplicate actor name {name:?} in manifest {manifest_root}"
+                );
+            }
+        }
+        for name in manifest.by_name.keys() {
+            ensure!(
+                is_valid_type_name(name),
+                "invalid actor name {name:?} in manifest {manifest_root}"
+            );
+        }
+        Ok(manifest)
     }
 
     /// Construct a new manifest from actor name/cid tuples.
@@ -96,7 +155,7 @@ impl Manifest {
         for ((name, code_cid), id) in iter.into_iter().zip(1u32..) {
             let name = name.into();
             by_id.insert(id, code_cid);
-            by_code.insert(code_cid, id);
+            by_code.insert(code_cid, (id, name.clone()));
             by_name.insert(name, code_cid);
         }
 
@@ -133,7 +192,18 @@ impl Manifest {
             ethaccount_code,
             by_id,
             by_code,
+            by_name,
         })
+    }
+
+    /// Resolve a manifest name to its Wasm code CID.
+    pub fn code_by_name(&self, name: &str) -> Option<&Cid> {
+        self.by_name.get(name)
+    }
+
+    /// Resolve a Wasm code CID to its manifest name.
+    pub fn name_by_code(&self, code: &Cid) -> Option<&str> {
+        self.by_code.get(code).map(|(_, name)| name.as_str())
     }
 
     /// Returns the code CID for a builtin actor, given the actor's ID.
@@ -141,9 +211,9 @@ impl Manifest {
         self.by_id.get(&id)
     }
 
-    /// Returns the the actor code's "id" if it's a builtin actor. Otherwise, returns 0.
+    /// Returns the actor code's ID if it's a builtin actor. Otherwise, returns 0.
     pub fn id_by_code(&self, code: &Cid) -> u32 {
-        self.by_code.get(code).copied().unwrap_or(0)
+        self.by_code.get(code).map_or(0, |(id, _)| *id)
     }
 
     /// Returns true id the passed code CID is the account actor.
@@ -193,5 +263,83 @@ impl Manifest {
     /// Returns the code CID for the Ethereum Account actor.
     pub fn get_ethaccount_code(&self) -> &Cid {
         &self.ethaccount_code
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use fvm_ipld_blockstore::MemoryBlockstore;
+    use multihash_codetable::Code::Blake2b256;
+
+    use super::*;
+
+    fn store_manifest(
+        store: &MemoryBlockstore,
+        entries: &[(&str, Cid)],
+        version: u32,
+    ) -> (Cid, Cid) {
+        let data = store.put_cbor(&entries, Blake2b256).unwrap();
+        let root = store.put_cbor(&(version, data), Blake2b256).unwrap();
+        (root, data)
+    }
+
+    // An actor's persisted name and the numeric ID returned by syscalls must select the same code.
+    #[test]
+    fn v6_resolves_names_and_preserves_type_ids() {
+        let store = MemoryBlockstore::default();
+        let mut entries = Manifest::DUMMY_CODES.to_vec();
+        entries.push(("0123456789abcdef", id_cid(b"custom")));
+        let (root, _) = store_manifest(&store, &entries, 1);
+        let manifest = Manifest::load_v6(&store, &root).unwrap();
+        for (id, (name, code)) in (1u32..).zip(entries) {
+            assert_eq!(manifest.code_by_name(name), Some(&code));
+            assert_eq!(manifest.name_by_code(&code), Some(name));
+            assert_eq!(manifest.code_by_id(id), Some(&code));
+            assert_eq!(manifest.id_by_code(&code), id);
+        }
+    }
+
+    // V6 needs a unique name for every code it writes. Historical manifests used positional IDs.
+    #[test]
+    fn v6_rejects_ambiguous_or_invalid_actor_names() {
+        let store = MemoryBlockstore::default();
+        let extra = id_cid(b"extra");
+        let account = Manifest::dummy().account_code;
+        let duplicates = [
+            (
+                "account",
+                extra,
+                "duplicate actor name \"account\"".to_owned(),
+            ),
+            (
+                "alias",
+                account,
+                format!("duplicate actor code CID {account}"),
+            ),
+        ];
+        let invalid_names = ["", "actor ", "actor$", "Bad", "é", "morethan16letters"]
+            .map(|name| (name, extra, format!("invalid actor name {name:?}")));
+        for (name, code, reason) in duplicates.into_iter().chain(invalid_names) {
+            let mut entries = Manifest::DUMMY_CODES.to_vec();
+            entries.push((name, code));
+            let (root, data) = store_manifest(&store, &entries, 1);
+            let error = Manifest::load_v6(&store, &root)
+                .err()
+                .expect("invalid V6 manifest");
+            assert_eq!(error.to_string(), format!("{reason} in manifest {root}"));
+            let legacy = Manifest::load_entries(&store, &data, 1).unwrap();
+            assert_eq!(legacy.id_by_code(&code), entries.len() as u32);
+        }
+    }
+
+    #[test]
+    fn v6_requires_manifest_version_one_and_builtin_types() {
+        // The version belongs to the manifest root. The entries block itself carries no version.
+        let store = MemoryBlockstore::default();
+        let (unsupported, _) = store_manifest(&store, Manifest::DUMMY_CODES, 2);
+        assert!(Manifest::load_v6(&store, &unsupported).is_err());
+        let entries = &Manifest::DUMMY_CODES[1..]; // Omit the system actor.
+        let (missing_system, _) = store_manifest(&store, entries, 1);
+        assert!(Manifest::load_v6(&store, &missing_system).is_err());
     }
 }
