@@ -25,8 +25,6 @@ pub enum Method {
     OnEvent,
     /// Read/write blocks with different numbers of CBOR fields & links.
     OnScanIpldLinks,
-    /// Fetch the supplied DAG-CBOR fixture by CID.
-    OnReadCborBlock,
 }
 
 #[derive(Serialize, Deserialize)]
