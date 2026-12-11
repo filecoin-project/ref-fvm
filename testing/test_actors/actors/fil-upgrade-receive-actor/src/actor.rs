@@ -13,6 +13,7 @@ struct SomeStruct {
 }
 
 #[unsafe(no_mangle)]
+#[expect(deprecated, reason = "tests the legacy upgrade_actor syscall")]
 pub fn upgrade(params_id: u32, upgrade_info_id: u32) -> u32 {
     sdk::initialize();
 

@@ -35,6 +35,7 @@ bls-signatures = { workspace = true, default-features = false, optional = true }
 
 [dev-dependencies]
 hex = { workspace = true }
+serde_json = { workspace = true }
 rand = { workspace = true }
 multihash-codetable = { workspace = true, features = ["sha2", "sha3", "ripemd"] }
 quickcheck_macros = { workspace = true }

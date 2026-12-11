@@ -121,10 +121,14 @@ pub struct NetworkConfig {
     /// DEFAULT: 1MiB
     pub max_block_size: usize,
 
-    /// An override for builtin-actors. If specified, this should be the CID of a builtin-actors
-    /// "manifest".
+    /// Optional builtin actors manifest root CID. V5 defaults to the system actor's manifest.
+    /// For V6, a supplied CID must match the manifest linked from the state root.
     ///
     /// DEFAULT: `None`
+    #[deprecated(
+        note = "Leave the builtin manifest override unset for Filecoin replay. \
+                A different manifest can change the result of a historical V5 message."
+    )]
     pub builtin_actors_override: Option<Cid>,
 
     /// Enable actor debugging.
@@ -152,6 +156,7 @@ impl NetworkConfig {
             max_inst_memory_bytes: 512 * (1 << 20),
             max_memory_bytes: 2 * (1 << 30),
             actor_debugging: false,
+            #[expect(deprecated, reason = "the default leaves the override unset")]
             builtin_actors_override: None,
             price_list: price_list_by_network_version(network_version),
             actor_redirect: vec![],
@@ -166,8 +171,12 @@ impl NetworkConfig {
         self
     }
 
-    /// Override actors with the specific manifest. This is primarily useful for testing, or
-    /// networks prior to NV16 (where the actor's "manifest" isn't specified on-chain).
+    /// Override the V5 builtin manifest or specify the expected manifest CID for a V6 root.
+    #[deprecated(
+        note = "Leave the builtin manifest override unset for Filecoin replay. \
+                A different manifest can change the result of a historical V5 message."
+    )]
+    #[expect(deprecated, reason = "sets the corresponding deprecated field")]
     pub fn override_actors(&mut self, manifest: Cid) -> &mut Self {
         self.builtin_actors_override = Some(manifest);
         self

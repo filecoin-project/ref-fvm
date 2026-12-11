@@ -108,6 +108,10 @@ pub fn create_actor(
 
 /// Upgrades an actor using the given block which includes the old code cid and the upgrade params
 #[cfg(feature = "upgrade-actor")]
+#[deprecated(
+    note = "FIP-0123 retires this syscall. It is scheduled for removal in the next major release."
+)]
+#[expect(deprecated, reason = "forwards to the matching raw syscall")]
 pub fn upgrade_actor(
     new_code_cid: &Cid,
     params: Option<fvm_ipld_encoding::ipld_block::IpldBlock>,
@@ -129,6 +133,10 @@ pub fn upgrade_actor(
 /// Installs or ensures an actor code CID is valid and loaded.
 /// Note: this is a privileged syscall, restricted to the init actor.
 #[cfg(feature = "m2-native")]
+#[deprecated(
+    note = "FIP-0123 retires this syscall. It is scheduled for removal in the next major release."
+)]
+#[expect(deprecated, reason = "forwards to the matching raw syscall")]
 pub fn install_actor(code_cid: &Cid) -> SyscallResult<()> {
     let cid = code_cid.to_bytes();
     unsafe { sys::actor::install_actor(cid.as_ptr()) }

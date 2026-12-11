@@ -55,6 +55,7 @@ cuda = ["filecoin-proofs-api/cuda"]
 cuda-supraseal = ["filecoin-proofs-api/cuda-supraseal"]
 testing = []
 arb = ["fvm_shared/arb"]
+# Deprecated by FIP-0123. Both features are scheduled for removal in the next major release.
 m2-native = []
 upgrade-actor = []
 gas_calibration = []

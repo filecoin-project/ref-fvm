@@ -132,6 +132,7 @@ impl DummyMachine {
         let mut config = NetworkConfig::new(STUB_NETWORK_VER);
 
         // generate context from the new generated root and override actors with empty list
+        #[expect(deprecated, reason = "the empty V5 tree has no system actor")]
         let ctx = config.override_actors(actors_cid).for_epoch(0, 0, root);
 
         Ok(Self {

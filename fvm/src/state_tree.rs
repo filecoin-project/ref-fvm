@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0, MIT
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use anyhow::{Context as _, anyhow};
 use cid::Cid;
@@ -10,7 +11,7 @@ use fvm_ipld_blockstore::Blockstore;
 use fvm_ipld_encoding::CborStore;
 use fvm_ipld_hamt::Hamt;
 use fvm_shared::address::{Address, Payload};
-use fvm_shared::state::{StateInfo0, StateRoot};
+use fvm_shared::state::{ActorStateV6, ActorTypes, StateInfo0, StateRoot};
 use fvm_shared::{ActorID, HAMT_BIT_WIDTH};
 
 pub use fvm_shared::state::{ActorState, StateTreeVersion};
@@ -18,11 +19,82 @@ pub use fvm_shared::state::{ActorState, StateTreeVersion};
 use crate::history_map::HistoryMap;
 use crate::init_actor::State as InitActorState;
 use crate::kernel::{ClassifyResult, ExecutionError, Result};
+use crate::machine::Manifest;
+
+enum ActorHamt<S> {
+    V5(Hamt<S, ActorState>),
+    V6 {
+        hamt: Hamt<S, ActorStateV6>,
+        /// Bundle manifest root linked from [`ActorTypes`].
+        manifest_root: Cid,
+        manifest: Arc<Manifest>,
+    },
+}
+
+fn resolve_actor(manifest: &Manifest, actor: &ActorStateV6) -> anyhow::Result<ActorState> {
+    let code = manifest.code_by_name(&actor.type_name).with_context(|| {
+        format!(
+            "actor type {:?} is missing from the manifest",
+            actor.type_name
+        )
+    })?;
+    Ok(ActorState {
+        code: *code,
+        state: actor.state,
+        sequence: actor.sequence,
+        balance: actor.balance.clone(),
+        delegated_address: actor.delegated_address,
+    })
+}
+
+impl<S: Blockstore> ActorHamt<S> {
+    fn get(&self, key: &[u8]) -> anyhow::Result<Option<ActorState>> {
+        match self {
+            Self::V5(hamt) => Ok(hamt.get(key)?.cloned()),
+            Self::V6 { hamt, manifest, .. } => hamt
+                .get(key)?
+                .map(|actor| resolve_actor(manifest, actor))
+                .transpose(),
+        }
+    }
+
+    fn apply(&mut self, key: Vec<u8>, actor: Option<&ActorState>) -> anyhow::Result<()> {
+        match (self, actor) {
+            (Self::V5(hamt), Some(actor)) => {
+                hamt.set(key.into(), actor.clone())?;
+            }
+            (Self::V6 { hamt, manifest, .. }, Some(actor)) => {
+                let name = manifest.name_by_code(&actor.code).with_context(|| {
+                    format!("actor code {} is missing from the manifest", actor.code)
+                })?;
+                hamt.set(
+                    key.into(),
+                    ActorStateV6 {
+                        type_name: name.to_owned(),
+                        state: actor.state,
+                        sequence: actor.sequence,
+                        balance: actor.balance.clone(),
+                        delegated_address: actor.delegated_address,
+                    },
+                )?;
+            }
+            (Self::V5(hamt), None) => {
+                hamt.delete(&key)?;
+            }
+            (Self::V6 { hamt, .. }, None) => {
+                hamt.delete(&key)?;
+            }
+        }
+        Ok(())
+    }
+}
 
 /// State tree implementation using hamt. This structure is not threadsafe and should only be used
 /// in sync contexts.
+///
+/// FVM 4 starts at state tree V5. Historical execution on V0–V4 uses earlier VMs.
 pub struct StateTree<S> {
-    hamt: Hamt<S, ActorState>,
+    hamt: ActorHamt<S>,
 
     version: StateTreeVersion,
     info: Option<Cid>,
@@ -57,40 +129,50 @@ impl<S> StateTree<S>
 where
     S: Blockstore,
 {
+    /// Creates an empty V5 tree. Use [`Self::new_v6`] to supply a V6 bundle.
     pub fn new(store: S, version: StateTreeVersion) -> Result<Self> {
-        let info = match version {
-            StateTreeVersion::V0
-            | StateTreeVersion::V1
-            | StateTreeVersion::V2
-            | StateTreeVersion::V3
-            | StateTreeVersion::V4 => {
-                return Err(ExecutionError::Fatal(anyhow!(
-                    "unsupported state tree version: {:?}",
-                    version
-                )));
+        match version {
+            StateTreeVersion::V5 => {}
+            StateTreeVersion::V6 => {
+                return Err(anyhow!("creating a V6 state tree requires ActorTypes")).or_fatal();
             }
-            StateTreeVersion::V5 => {
-                let cid = store
-                    .put_cbor(
-                        &StateInfo0::default(),
-                        multihash_codetable::Code::Blake2b256,
-                    )
-                    .context("failed to put state info")
-                    .or_fatal()?;
-                Some(cid)
-            }
-        };
-
-        // Both V3 and V4 use bitwidt=5.
+            _ => return Err(anyhow!("unsupported state tree version: {:?}", version)).or_fatal(),
+        }
+        let info = store
+            .put_cbor(
+                &StateInfo0::default(),
+                multihash_codetable::Code::Blake2b256,
+            )
+            .context("failed to put state info")
+            .or_fatal()?;
         let hamt = Hamt::new_with_bit_width(store, HAMT_BIT_WIDTH);
-        Ok(Self {
+        Ok(Self::from_hamt(ActorHamt::V5(hamt), version, info))
+    }
+
+    /// Creates an empty V6 tree using the bundle manifest linked by `actor_types`.
+    pub fn new_v6(store: S, actor_types: &ActorTypes) -> Result<Self> {
+        let manifest = Manifest::load_v6(&store, &actor_types.manifest).or_fatal()?;
+        let info = store
+            .put_cbor(actor_types, multihash_codetable::Code::Blake2b256)
+            .context("failed to put ActorTypes")
+            .or_fatal()?;
+        let hamt = ActorHamt::V6 {
+            hamt: Hamt::new_with_bit_width(store, HAMT_BIT_WIDTH),
+            manifest_root: actor_types.manifest,
+            manifest: Arc::new(manifest),
+        };
+        Ok(Self::from_hamt(hamt, StateTreeVersion::V6, info))
+    }
+
+    fn from_hamt(hamt: ActorHamt<S>, version: StateTreeVersion, info: Cid) -> Self {
+        Self {
             hamt,
             version,
-            info,
+            info: Some(info),
             actor_cache: Default::default(),
             resolve_cache: Default::default(),
             layers: Vec::new(),
-        })
+        }
     }
 
     /// Constructor for a hamt state tree given an IPLD store
@@ -101,7 +183,7 @@ where
                 version,
                 info,
                 actors,
-            })) => (version, Some(info), actors),
+            })) => (version, info, actors),
             Ok(None) => {
                 return Err(ExecutionError::Fatal(anyhow!(
                     "failed to find state tree {}",
@@ -117,36 +199,54 @@ where
             }
         };
 
-        match version {
-            StateTreeVersion::V0
-            | StateTreeVersion::V1
-            | StateTreeVersion::V2
-            | StateTreeVersion::V3
-            | StateTreeVersion::V4 => Err(ExecutionError::Fatal(anyhow!(
-                "unsupported state tree version: {:?}",
-                version
-            ))),
-
+        let hamt = match version {
             StateTreeVersion::V5 => {
                 let hamt = Hamt::load_with_bit_width(&actors, store, HAMT_BIT_WIDTH)
                     .context("failed to load state tree")
                     .or_fatal()?;
 
-                Ok(Self {
-                    hamt,
-                    version,
-                    info,
-                    actor_cache: Default::default(),
-                    resolve_cache: Default::default(),
-                    layers: Vec::new(),
-                })
+                ActorHamt::V5(hamt)
             }
+            StateTreeVersion::V6 => {
+                let actor_types: ActorTypes = store
+                    .get_cbor(&info)
+                    .with_context(|| format!("failed to decode ActorTypes {info}"))
+                    .or_fatal()?
+                    .with_context(|| format!("missing ActorTypes {info}"))
+                    .or_fatal()?;
+                let manifest = Manifest::load_v6(&store, &actor_types.manifest).or_fatal()?;
+                let hamt = Hamt::load_with_bit_width(&actors, store, HAMT_BIT_WIDTH)
+                    .context("failed to load state tree")
+                    .or_fatal()?;
+                ActorHamt::V6 {
+                    hamt,
+                    manifest_root: actor_types.manifest,
+                    manifest: Arc::new(manifest),
+                }
+            }
+            _ => return Err(anyhow!("unsupported state tree version: {:?}", version)).or_fatal(),
+        };
+        Ok(Self::from_hamt(hamt, version, info))
+    }
+
+    /// The manifest CID and table linked from this V6 state root.
+    pub(crate) fn actor_manifest(&self) -> Option<(&Cid, &Arc<Manifest>)> {
+        match &self.hamt {
+            ActorHamt::V5(_) => None,
+            ActorHamt::V6 {
+                manifest_root,
+                manifest,
+                ..
+            } => Some((manifest_root, manifest)),
         }
     }
 
     /// Retrieve store reference to modify db.
     pub fn store(&self) -> &S {
-        self.hamt.store()
+        match &self.hamt {
+            ActorHamt::V5(hamt) => hamt.store(),
+            ActorHamt::V6 { hamt, .. } => hamt.store(),
+        }
     }
 
     /// Get actor state from an address. Will be resolved to ID address.
@@ -172,8 +272,7 @@ where
                         .hamt
                         .get(&key)
                         .with_context(|| format!("failed to lookup actor {}", id))
-                        .or_fatal()?
-                        .cloned(),
+                        .or_fatal()?,
                 })
             })
             .map(|ActorCacheEntry { actor, .. }| actor.clone())
@@ -323,21 +422,17 @@ where
             if !entry.dirty {
                 continue;
             }
+            self.hamt
+                .apply(Address::new_id(id).to_bytes(), entry.actor.as_ref())
+                .or_fatal()?;
             entry.dirty = false;
-            let addr = Address::new_id(id);
-            match entry.actor {
-                None => {
-                    self.hamt.delete(&addr.to_bytes()).or_fatal()?;
-                }
-                Some(ref state) => {
-                    self.hamt
-                        .set(addr.to_bytes().into(), state.clone())
-                        .or_fatal()?;
-                }
-            }
         }
 
-        let root = self.hamt.flush().or_fatal()?;
+        let root = match &mut self.hamt {
+            ActorHamt::V5(hamt) => hamt.flush(),
+            ActorHamt::V6 { hamt, .. } => hamt.flush(),
+        }
+        .or_fatal()?;
 
         match self.version {
             StateTreeVersion::V0 => Ok(root),
@@ -361,7 +456,10 @@ where
 
     /// Consumes this StateTree and returns the Blockstore it owns via the HAMT.
     pub fn into_store(self) -> S {
-        self.hamt.into_store()
+        match self.hamt {
+            ActorHamt::V5(hamt) => hamt.into_store(),
+            ActorHamt::V6 { hamt, .. } => hamt.into_store(),
+        }
     }
 
     /// Iterates over each KV in the Hamt and runs a function on the values with cache.
@@ -369,10 +467,17 @@ where
     where
         F: FnMut(Address, &ActorState) -> anyhow::Result<()>,
     {
-        self.hamt.for_each(|k, v| {
-            let addr = Address::from_bytes(&k.0)?;
-            f(addr, v)
-        })?;
+        match &self.hamt {
+            ActorHamt::V5(hamt) => {
+                hamt.for_each(|key, actor| f(Address::from_bytes(&key.0)?, actor))
+            }
+            ActorHamt::V6 { hamt, manifest, .. } => hamt.for_each(|key, actor| {
+                f(
+                    Address::from_bytes(&key.0)?,
+                    &resolve_actor(manifest, actor)?,
+                )
+            }),
+        }?;
         Ok(())
     }
 
@@ -381,10 +486,17 @@ where
     where
         F: FnMut(Address, &ActorState) -> anyhow::Result<()>,
     {
-        self.hamt.for_each_cacheless(|k, v| {
-            let addr = Address::from_bytes(&k.0)?;
-            f(addr, v)
-        })?;
+        match &self.hamt {
+            ActorHamt::V5(hamt) => {
+                hamt.for_each_cacheless(|key, actor| f(Address::from_bytes(&key.0)?, actor))
+            }
+            ActorHamt::V6 { hamt, manifest, .. } => hamt.for_each_cacheless(|key, actor| {
+                f(
+                    Address::from_bytes(&key.0)?,
+                    &resolve_actor(manifest, actor)?,
+                )
+            }),
+        }?;
         Ok(())
     }
 }

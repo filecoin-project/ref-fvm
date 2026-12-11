@@ -13,7 +13,7 @@ use fvm_ipld_blockstore::{Block, Blockstore, MemoryBlockstore};
 use fvm_ipld_encoding::{CborStore, ser};
 use fvm_shared::address::{Address, Protocol};
 use fvm_shared::econ::TokenAmount;
-use fvm_shared::state::StateTreeVersion;
+use fvm_shared::state::{ActorTypes, StateTreeVersion};
 use fvm_shared::version::NetworkVersion;
 use fvm_shared::{ActorID, IPLD_RAW};
 use k256::SecretKey;
@@ -55,8 +55,7 @@ pub struct ExecutionOptions {
 pub struct Tester<B: Blockstore + 'static, E: Externs + 'static> {
     // Network version used in the test
     nv: NetworkVersion,
-    // Builtin actors root Cid used in the Machine
-    builtin_actors: Cid,
+    builtin_actors_override: Option<Cid>,
     // Accounts actor cid
     accounts_code_cid: Cid,
     // Placeholder code cid.
@@ -82,10 +81,27 @@ where
 {
     pub fn new(
         nv: NetworkVersion,
-        stv: StateTreeVersion,
+        state_tree_version: StateTreeVersion,
         builtin_actors: Cid,
         blockstore: B,
     ) -> Result<Self> {
+        let state_tree = StateTree::new(blockstore, state_tree_version)?;
+        Self::with_state_tree(nv, state_tree_version, builtin_actors, state_tree)
+    }
+
+    /// Creates a V6 tester whose machine reads the builtin manifest from the state root.
+    pub fn new_v6(nv: NetworkVersion, actor_types: ActorTypes, blockstore: B) -> Result<Self> {
+        let state_tree = StateTree::new_v6(blockstore, &actor_types)?;
+        Self::with_state_tree(nv, StateTreeVersion::V6, actor_types.manifest, state_tree)
+    }
+
+    fn with_state_tree(
+        nv: NetworkVersion,
+        state_tree_version: StateTreeVersion,
+        builtin_actors: Cid,
+        mut state_tree: StateTree<B>,
+    ) -> Result<Self> {
+        let blockstore = state_tree.store();
         let (manifest_version, manifest_data_cid): (u32, Cid) =
             match blockstore.get_cbor(&builtin_actors)? {
                 Some((manifest_version, manifest_data)) => (manifest_version, manifest_data),
@@ -94,22 +110,27 @@ where
 
         // Get sys and init actors code cid
         let (sys_code_cid, init_code_cid, accounts_code_cid, placeholder_code_cid, eam_code_cid) =
-            fetch_builtin_code_cid(&blockstore, &manifest_data_cid, manifest_version)?;
+            fetch_builtin_code_cid(blockstore, &manifest_data_cid, manifest_version)?;
 
-        // Initialize state tree
-        let init_state = init_actor::State::new_test(&blockstore);
-        let mut state_tree = StateTree::new(blockstore, stv).map_err(anyhow::Error::from)?;
-
-        // Deploy init, sys, burn, and eam actors
-        let sys_state = system_actor::State { builtin_actors };
-        set_sys_actor(&mut state_tree, sys_state, sys_code_cid)?;
+        let init_state = init_actor::State::new_test(blockstore);
+        let builtin_actors_override = if state_tree_version == StateTreeVersion::V6 {
+            set_sys_actor(&mut state_tree, [(); 0], sys_code_cid)?;
+            None
+        } else {
+            set_sys_actor(
+                &mut state_tree,
+                system_actor::State { builtin_actors },
+                sys_code_cid,
+            )?;
+            Some(builtin_actors)
+        };
         set_init_actor(&mut state_tree, init_code_cid, init_state)?;
         set_burnt_funds_account(&mut state_tree, accounts_code_cid)?;
         set_eam_actor(&mut state_tree, eam_code_cid)?;
 
         Ok(Tester {
             nv,
-            builtin_actors,
+            builtin_actors_override,
             executor: None,
             code_cids: vec![],
             state_tree: Some(state_tree),
@@ -280,7 +301,10 @@ where
         let blockstore = state_tree.into_store();
 
         let mut nc = NetworkConfig::new(self.nv);
-        nc.override_actors(self.builtin_actors);
+        if let Some(manifest) = self.builtin_actors_override {
+            #[expect(deprecated, reason = "the V5 tester uses its supplied bundle")]
+            nc.override_actors(manifest);
+        }
         nc.enable_actor_debugging();
 
         // Custom configuration.

@@ -53,90 +53,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
-name = "alloy-core"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8421a5ee9019b6d89f92935d0f8facd9f6ca088b41d7cc47244a02ccde4545f"
-dependencies = [
- "alloy-primitives",
- "alloy-sol-types",
-]
-
-[[package]]
-name = "alloy-primitives"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f007e257069855bdf21d27762fd3f3705a613f805c9a08309bf353503f081d71"
-dependencies = [
- "bytes",
- "cfg-if",
- "const-hex",
- "derive_more",
- "itoa",
- "paste",
- "ruint",
- "sha3",
-]
-
-[[package]]
-name = "alloy-sol-macro"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5655c38d5f84955bf727b2eeb62fddd91ebb98fd1d7ae6eb77f73ea88f9b9cf"
-dependencies = [
- "alloy-sol-macro-expander",
- "alloy-sol-macro-input",
- "proc-macro-error3",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "alloy-sol-macro-expander"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6277c780e07b76951e09a59788dde230d1582612324177d11a43a61e21a6bb83"
-dependencies = [
- "alloy-sol-macro-input",
- "const-hex",
- "heck",
- "indexmap 2.14.0",
- "proc-macro-error3",
- "proc-macro2",
- "quote",
- "sha3",
- "syn 2.0.117",
- "syn-solidity",
-]
-
-[[package]]
-name = "alloy-sol-macro-input"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9762b2ad3e5a0c09886de54fe549ab0056681df843cb082e2df7e1c0eb270d30"
-dependencies = [
- "const-hex",
- "dunce",
- "heck",
- "macro-string",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
- "syn-solidity",
-]
-
-[[package]]
-name = "alloy-sol-types"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d96e74d6213180f78dbdccddce8af02a639c160c94b0a543fa35c77c58b8a7fc"
-dependencies = [
- "alloy-primitives",
- "alloy-sol-macro",
-]
-
-[[package]]
 name = "ambassador"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -514,12 +430,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
 
 [[package]]
-name = "bytes"
-version = "1.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33"
-
-[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -624,7 +534,7 @@ dependencies = [
  "multibase",
  "multihash",
  "quickcheck",
- "rand 0.10.1",
+ "rand 0.10.3",
  "serde",
  "serde_bytes",
  "unsigned-varint",
@@ -723,7 +633,7 @@ version = "0.0.0"
 dependencies = [
  "arbitrary",
  "cid",
- "fvm_ipld_bitfield 0.7.2",
+ "fvm_ipld_bitfield",
  "fvm_ipld_encoding 0.5.4",
  "fvm_shared 4.9.1",
  "libfuzzer-sys",
@@ -741,18 +651,6 @@ dependencies = [
  "pathdiff",
  "serde",
  "toml",
-]
-
-[[package]]
-name = "const-hex"
-version = "1.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20d9a563d167a9cce0f94153382b33cb6eded6dfabff03c69ad65a28ea1514e0"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.2.17",
- "proptest",
- "serde_core",
 ]
 
 [[package]]
@@ -1259,12 +1157,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dunce"
-version = "1.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
-
-[[package]]
 name = "ec-gpu"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1497,23 +1389,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fil_actor_account"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_actor_utils",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
 name = "fil_actor_bundler"
 version = "8.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1532,334 +1407,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "fil_actor_cron"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "fil_actors_runtime",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_datacap"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "frc46_token",
- "fvm_actor_utils",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "lazy_static",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_eam"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_evm_shared",
- "fil_actors_runtime",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "hex-literal",
- "log",
- "multihash",
- "num-derive",
- "num-traits",
- "rlp",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_ethaccount"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_actor_utils",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "hex-literal",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_evm"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "alloy-core",
- "anyhow",
- "blst",
- "cid",
- "fil_actors_evm_shared",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_kamt 0.4.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "hex",
- "hex-literal",
- "log",
- "multihash-codetable",
- "num-derive",
- "num-traits",
- "p256",
- "serde",
- "substrate-bn",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "fil_actor_init"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_market"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "frc46_token",
- "fvm_ipld_bitfield 0.7.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "integer-encoding",
- "ipld-core",
- "lazy_static",
- "log",
- "multihash-codetable",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_miner"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "bitflags 2.11.1",
- "byteorder",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_ipld_amt 0.7.7 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_bitfield 0.7.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "itertools 0.14.0",
- "lazy_static",
- "log",
- "multihash",
- "multihash-codetable",
- "num-derive",
- "num-traits",
- "serde",
- "serde_repr",
-]
-
-[[package]]
-name = "fil_actor_multisig"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_actor_utils",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "indexmap 2.14.0",
- "integer-encoding",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_paych"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_placeholder"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-
-[[package]]
-name = "fil_actor_power"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "indexmap 2.14.0",
- "integer-encoding",
- "lazy_static",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_reward"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "fil_actors_runtime",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "lazy_static",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_system"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "multihash-codetable",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actor_verifreg"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "anyhow",
- "cid",
- "fil_actors_runtime",
- "frc42_dispatch",
- "frc46_token",
- "fvm_actor_utils",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "lazy_static",
- "log",
- "num-derive",
- "num-traits",
- "serde",
-]
-
-[[package]]
-name = "fil_actors_evm_shared"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
-dependencies = [
- "fil_actors_runtime",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "hex",
- "serde",
- "uint",
-]
-
-[[package]]
 name = "fil_actors_runtime"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
+version = "20.0.0-rc1"
+source = "git+https://github.com/filecoin-project/builtin-actors?tag=v20.0.0-rc1#8ac6d7ef5171193a1f76469c0709db72b5225a3d"
 dependencies = [
  "anyhow",
- "byteorder",
  "castaway",
  "cid",
  "fvm_ipld_amt 0.7.7 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_bitfield 0.7.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_sdk 4.8.2",
  "fvm_shared 4.8.2",
  "integer-encoding",
- "itertools 0.14.0",
+ "itertools 0.15.0",
  "lazy_static",
  "log",
  "multihash-codetable",
  "num",
- "num-derive",
+ "num-derive 0.5.1",
  "num-traits",
  "regex",
  "serde",
@@ -1875,34 +1441,17 @@ name = "fil_address_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
 [[package]]
 name = "fil_builtin_actors_bundle"
-version = "18.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
+version = "20.0.0-rc1"
+source = "git+https://github.com/filecoin-project/builtin-actors?tag=v20.0.0-rc1#8ac6d7ef5171193a1f76469c0709db72b5225a3d"
 dependencies = [
- "cid",
  "clap",
- "fil_actor_account",
  "fil_actor_bundler",
- "fil_actor_cron",
- "fil_actor_datacap",
- "fil_actor_eam",
- "fil_actor_ethaccount",
- "fil_actor_evm",
- "fil_actor_init",
- "fil_actor_market",
- "fil_actor_miner",
- "fil_actor_multisig",
- "fil_actor_paych",
- "fil_actor_placeholder",
- "fil_actor_power",
- "fil_actor_reward",
- "fil_actor_system",
- "fil_actor_verifreg",
  "fil_actors_runtime",
  "num-traits",
 ]
@@ -1912,7 +1461,7 @@ name = "fil_create_actor"
 version = "0.1.0"
 dependencies = [
  "fil_actors_runtime",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -1920,7 +1469,7 @@ dependencies = [
 name = "fil_custom_syscall_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "num-traits",
 ]
 
@@ -1929,7 +1478,7 @@ name = "fil_events_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -1938,7 +1487,7 @@ name = "fil_exit_data_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
 ]
 
 [[package]]
@@ -1949,7 +1498,7 @@ dependencies = [
  "cid",
  "fvm_gas_calibration_shared",
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "ipld-core",
  "num-traits",
@@ -1961,7 +1510,7 @@ name = "fil_gaslimit_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "serde",
 ]
@@ -1970,7 +1519,7 @@ dependencies = [
 name = "fil_hello_world_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -1982,7 +1531,7 @@ dependencies = [
  "cid",
  "fvm_ipld_blockstore 0.3.2",
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "multihash-codetable",
  "serde",
@@ -1993,7 +1542,7 @@ name = "fil_ipld_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -2001,14 +1550,14 @@ dependencies = [
 name = "fil_malformed_syscall_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
 ]
 
 [[package]]
 name = "fil_oom_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -2018,7 +1567,7 @@ version = "0.1.0"
 dependencies = [
  "cid",
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -2028,7 +1577,7 @@ version = "0.1.0"
 dependencies = [
  "cid",
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -2036,7 +1585,7 @@ dependencies = [
 name = "fil_stack_overflow_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
 ]
 
@@ -2044,7 +1593,7 @@ dependencies = [
 name = "fil_syscall_actor"
 version = "0.1.0"
 dependencies = [
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "multihash-codetable",
  "multihash-derive",
@@ -2055,7 +1604,7 @@ name = "fil_upgrade_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "serde",
 ]
@@ -2065,7 +1614,7 @@ name = "fil_upgrade_receive_actor"
 version = "0.1.0"
 dependencies = [
  "fvm_ipld_encoding 0.5.4",
- "fvm_sdk 4.9.1",
+ "fvm_sdk",
  "fvm_shared 4.9.1",
  "serde",
 ]
@@ -2224,65 +1773,6 @@ dependencies = [
  "byte-slice-cast",
  "byteorder",
  "ff",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "frc42_dispatch"
-version = "11.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5adda887b823f91643af62fbe2b44e8e08aecdc55167463996f30ccf4891d9c4"
-dependencies = [
- "frc42_hasher",
- "frc42_macros",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_sdk 4.8.2",
- "fvm_shared 4.8.2",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "frc42_hasher"
-version = "9.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c23f342605b9ee11ae783e259b553e305807787be5ec7ead9ef086f6a17b4bfc"
-dependencies = [
- "fvm_sdk 4.8.2",
- "fvm_shared 4.8.2",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "frc42_macros"
-version = "9.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4a55499fbd3b12d5bbbecd18fbc59bc8774734c59e508776d0506a94c0e8178"
-dependencies = [
- "blake2b_simd",
- "frc42_hasher",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "frc46_token"
-version = "15.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d916a9e49951ff90d124cbb4e61306bb4012ef6dbda39628684e1cfecd2ed5b"
-dependencies = [
- "cid",
- "frc42_dispatch",
- "fvm_actor_utils",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_sdk 4.8.2",
- "fvm_shared 4.8.2",
- "integer-encoding",
- "multihash-codetable",
- "num-traits",
- "serde",
  "thiserror 2.0.18",
 ]
 
@@ -2452,25 +1942,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fvm_actor_utils"
-version = "15.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e02939b3f50b030941710c3609fa8296d88cfde3793a973184fdafacc0262f0b"
-dependencies = [
- "anyhow",
- "cid",
- "frc42_dispatch",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_sdk 4.8.2",
- "fvm_shared 4.8.2",
- "multihash-codetable",
- "num-traits",
- "serde",
- "thiserror 2.0.18",
-]
-
-[[package]]
 name = "fvm_conformance_tests"
 version = "0.1.0"
 dependencies = [
@@ -2509,7 +1980,7 @@ name = "fvm_gas_calibration_shared"
 version = "0.1.0"
 dependencies = [
  "fvm_shared 4.9.1",
- "num-derive",
+ "num-derive 0.4.2",
  "num-traits",
  "serde",
 ]
@@ -2530,6 +2001,7 @@ dependencies = [
  "fvm_ipld_blockstore 0.3.2",
  "fvm_ipld_car 0.9.1",
  "fvm_ipld_encoding 0.5.4",
+ "fvm_ipld_hamt 0.10.6",
  "fvm_shared 4.9.1",
  "fvm_test_actors",
  "hex",
@@ -2590,21 +2062,9 @@ dependencies = [
  "fvm_ipld_encoding 0.5.4",
  "gperftools",
  "rand 0.8.6",
- "rand_xorshift 0.3.0",
+ "rand_xorshift",
  "serde",
  "serde_json",
- "thiserror 2.0.18",
- "unsigned-varint",
-]
-
-[[package]]
-name = "fvm_ipld_bitfield"
-version = "0.7.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de140b940443d5d783824563f15b5fe6d1559e7b103a7b55082da93655585350"
-dependencies = [
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "serde",
  "thiserror 2.0.18",
  "unsigned-varint",
 ]
@@ -2757,38 +2217,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fvm_ipld_kamt"
-version = "0.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "808c3f259184b5e0c5eca5d081dac06c65ac28f7a50b2b93b81ac28dd693978c"
-dependencies = [
- "anyhow",
- "byteorder",
- "cid",
- "fvm_ipld_blockstore 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "multihash-codetable",
- "once_cell",
- "serde",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "fvm_sdk"
-version = "4.8.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29dc0e6fe5cfac6cb6166b02b1a92eb8107afde1acd0bf2663c630da2434892a"
-dependencies = [
- "cid",
- "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "fvm_shared 4.8.2",
- "lazy_static",
- "log",
- "num-traits",
- "thiserror 2.0.18",
-]
-
-[[package]]
 name = "fvm_sdk"
 version = "4.9.1"
 dependencies = [
@@ -2815,7 +2243,7 @@ dependencies = [
  "data-encoding-macro",
  "fvm_ipld_encoding 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "num-bigint",
- "num-derive",
+ "num-derive 0.4.2",
  "num-integer",
  "num-traits",
  "serde",
@@ -2842,7 +2270,7 @@ dependencies = [
  "k256",
  "multihash-codetable",
  "num-bigint",
- "num-derive",
+ "num-derive 0.4.2",
  "num-integer",
  "num-traits",
  "quickcheck",
@@ -2851,6 +2279,7 @@ dependencies = [
  "rand_chacha 0.3.1",
  "rusty-fork",
  "serde",
+ "serde_json",
  "thiserror 2.0.18",
  "unsigned-varint",
 ]
@@ -2975,7 +2404,7 @@ dependencies = [
  "ff",
  "rand 0.8.6",
  "rand_core 0.6.4",
- "rand_xorshift 0.3.0",
+ "rand_xorshift",
  "subtle",
 ]
 
@@ -3042,12 +2471,6 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 dependencies = [
  "serde",
 ]
-
-[[package]]
-name = "hex-literal"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e712f64ec3850b98572bffac52e2c6f282b29fe6c5fa6d42334b30be438d95c1"
 
 [[package]]
 name = "hmac"
@@ -3271,7 +2694,7 @@ version = "0.0.0"
 dependencies = [
  "arbitrary",
  "fvm_ipld_blockstore 0.3.2",
- "fvm_ipld_kamt 0.4.6",
+ "fvm_ipld_kamt",
  "libfuzzer-sys",
 ]
 
@@ -3313,6 +2736,15 @@ name = "itertools"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285"
+dependencies = [
+ "either",
+]
+
+[[package]]
+name = "itertools"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
 dependencies = [
  "either",
 ]
@@ -3501,26 +2933,15 @@ dependencies = [
 
 [[package]]
 name = "log"
-version = "0.4.29"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mach2"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
-
-[[package]]
-name = "macro-string"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59a9dbbfc75d2688ed057456ce8a3ee3f48d12eec09229f560f3643b9f275653"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
 
 [[package]]
 name = "match-lookup"
@@ -3620,7 +3041,7 @@ checksum = "577c63b00ad74d57e8c9aa870b5fccebf2fd64a308a5aee9f1bb88e4aea19447"
 dependencies = [
  "arbitrary",
  "quickcheck",
- "rand 0.10.1",
+ "rand 0.10.3",
  "serde",
  "unsigned-varint",
 ]
@@ -3742,6 +3163,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-derive"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4e98dc3b890f6c23a0f9d3d491a2823d0dea0fa656302a13dd225fa924112a8"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.3",
+]
+
+[[package]]
 name = "num-integer"
 version = "0.1.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3780,7 +3212,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
- "libm",
 ]
 
 [[package]]
@@ -3858,18 +3289,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "p256"
-version = "0.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9863ad85fa8f4460f9c48cb909d38a0d689dba1f6f6988a5e3e0d31071bcd4b"
-dependencies = [
- "ecdsa",
- "elliptic-curve",
- "primeorder",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "pairing"
 version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3918,12 +3337,6 @@ dependencies = [
  "static_assertions",
  "subtle",
 ]
-
-[[package]]
-name = "paste"
-version = "1.0.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
 name = "pathdiff"
@@ -4060,15 +3473,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "primeorder"
-version = "0.13.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "353e1ca18966c16d9deb1c69278edbc5f194139612772bd9537af60ac231e1e6"
-dependencies = [
- "elliptic-curve",
-]
-
-[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4078,48 +3482,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "proc-macro-error-attr3"
-version = "3.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82366fd7d8b7a440d66d13418820c69df9b3908bcb1a0476d7f5ce5d12f5a04d"
-dependencies = [
- "proc-macro2",
- "quote",
-]
-
-[[package]]
-name = "proc-macro-error3"
-version = "3.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b511283ea8a74b4b39447b128c5d00f03a356b7424554b13e298a5550100d9ac"
-dependencies = [
- "proc-macro-error-attr3",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
 name = "proc-macro2"
 version = "1.0.106"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "proptest"
-version = "1.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b45fcc2344c680f5025fe57779faef368840d0bd1f42f216291f0dc4ace4744"
-dependencies = [
- "bitflags 2.11.1",
- "num-traits",
- "rand 0.9.4",
- "rand_chacha 0.9.0",
- "rand_xorshift 0.4.0",
- "unarray",
 ]
 
 [[package]]
@@ -4159,7 +3527,7 @@ checksum = "95c589f335db0f6aaa168a7cd27b1fc6920f5e1470c804f814d9cd6e62a0f70b"
 dependencies = [
  "env_logger",
  "log",
- "rand 0.10.1",
+ "rand 0.10.3",
 ]
 
 [[package]]
@@ -4213,18 +3581,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.9.4"
+version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44c5af06bb1b7d3216d91932aed5265164bf384dc89cd6ba05cf59a35f5f76ea"
-dependencies = [
- "rand_core 0.9.5",
-]
-
-[[package]]
-name = "rand"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2e8e8bcc7961af1fdac401278c6a831614941f6164ee3bf4ce61b7edb162207"
+checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
 dependencies = [
  "getrandom 0.4.2",
  "rand_core 0.10.1",
@@ -4242,12 +3601,12 @@ dependencies = [
 
 [[package]]
 name = "rand_chacha"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
+checksum = "3e6af7f3e25ded52c41df4e0b1af2d047e45896c2f3281792ed68a1c243daedb"
 dependencies = [
  "ppv-lite86",
- "rand_core 0.9.5",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -4257,15 +3616,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 dependencies = [
  "getrandom 0.2.17",
-]
-
-[[package]]
-name = "rand_core"
-version = "0.9.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
-dependencies = [
- "getrandom 0.3.4",
 ]
 
 [[package]]
@@ -4281,15 +3631,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d25bf25ec5ae4a3f1b92f929810509a2f53d7dca2f50b794ff57e3face536c8f"
 dependencies = [
  "rand_core 0.6.4",
-]
-
-[[package]]
-name = "rand_xorshift"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "513962919efc330f829edb2535844d1b912b0fbe2ca165d613e4e8788bb05a5a"
-dependencies = [
- "rand_core 0.9.5",
 ]
 
 [[package]]
@@ -4400,37 +3741,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rlp"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa24e92bb2a83198bb76d661a71df9f7076b8c420b8696e4d3d97d50d94479e3"
-dependencies = [
- "bytes",
- "rustc-hex",
-]
-
-[[package]]
-name = "ruint"
-version = "1.20.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5e99bff0393163bb25029a6af25d3d8d202ba5b5438a74d1bd8789f5c822970"
-dependencies = [
- "proptest",
- "rand 0.8.6",
- "rand 0.9.4",
- "ruint-macro",
- "serde_core",
- "valuable",
- "zeroize",
-]
-
-[[package]]
-name = "ruint-macro"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48fd7bd8a6377e15ad9d42a8ec25371b94ddc67abe7c8b9127bec79bebaaae18"
-
-[[package]]
 name = "rust-gpu-tools"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4475,12 +3785,6 @@ name = "rustc-hash"
 version = "2.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94300abf3f1ae2e2b8ffb7b58043de3d399c73fa6f4b73826402a5c457614dbe"
-
-[[package]]
-name = "rustc-hex"
-version = "2.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e75f6a532d0fd9f7f13144f392b6ad56a32696bfcd9c78f797f16bbb6f072d6"
 
 [[package]]
 name = "rustc_version"
@@ -4936,19 +4240,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "substrate-bn"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b5bbfa79abbae15dd642ea8176a21a635ff3c00059961d1ea27ad04e5b441c"
-dependencies = [
- "byteorder",
- "crunchy",
- "lazy_static",
- "rand 0.8.6",
- "rustc-hex",
-]
-
-[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4996,18 +4287,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "syn-solidity"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "083be3061e64d362cbe6ef12cfe1307ba3884326d8856448fe8a120fa2c44ebf"
-dependencies = [
- "paste",
- "proc-macro2",
- "quote",
- "syn 2.0.117",
 ]
 
 [[package]]
@@ -5253,24 +4532,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40ce102ab67701b8526c123c1bab5cbe42d7040ccfd0f64af1a385808d2f43de"
 
 [[package]]
-name = "uint"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "909988d098b2f738727b161a106cfc7cab00c539c2687a8836f8e565976fb53e"
-dependencies = [
- "byteorder",
- "crunchy",
- "hex",
- "static_assertions",
-]
-
-[[package]]
-name = "unarray"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
-
-[[package]]
 name = "unicode-ident"
 version = "1.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5335,12 +4596,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "valuable"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
-
-[[package]]
 name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5349,7 +4604,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vm_api"
 version = "1.0.0"
-source = "git+https://github.com/filecoin-project/builtin-actors?branch=master#13b4372503968a86fd3d43082c3ebd5763c8ced4"
+source = "git+https://github.com/filecoin-project/builtin-actors?tag=v20.0.0-rc1#8ac6d7ef5171193a1f76469c0709db72b5225a3d"
 dependencies = [
  "anyhow",
  "cid",
@@ -5358,10 +4613,10 @@ dependencies = [
  "fvm_ipld_hamt 0.10.6 (registry+https://github.com/rust-lang/crates.io-index)",
  "fvm_shared 4.8.2",
  "multihash-codetable",
- "num-derive",
+ "num-derive 0.5.1",
  "num-traits",
- "rand 0.9.4",
- "rand_chacha 0.9.0",
+ "rand 0.10.3",
+ "rand_chacha 0.10.0",
  "serde",
 ]
 

@@ -120,6 +120,7 @@ mod test {
 
         let actors_cid = bs.put_cbor(&(1, manifest_cid), Code::Blake2b256).unwrap();
 
+        #[expect(deprecated, reason = "the empty V5 tree has no system actor")]
         let mc = NetworkConfig::new(fvm_shared::version::NetworkVersion::V21)
             .override_actors(actors_cid)
             .for_epoch(0, 0, root);
