@@ -22,50 +22,6 @@ git submodule update --init
   1. `bench_init_only`: measure the overhead of running the benchmark itself, it doesn't send any messages to the FVM to process.
   2. `bench_500_simple_state_access`: measures the overhead of calling the `pubkey_address` method on an account actor 500 times, this is the most lightweight message possible to send that actually executes actor logic (unlike a bare send).
 
-## Benchmark notes
-
-**Build**
-
-```shell
-cargo build --release --bin perf-conformance
-```
-
-Note that unlike the tests and benchmarks, `perf-conformance` only expects a single test vector, not a directory. It is meant to be used with the [perf](https://man7.org/linux/man-pages/man1/perf.1.html) tool, as shown in the examples below.
-
-**Smoke test**
-
-For a single vector:
-
-```shell
-CARGO_PROFILE_BENCH_DEBUG=true \
-  VECTOR=testing/conformance/test-vectors/corpus/extracted/0001-shark-01/fil_9_storageminer/PreCommitSector/Ok/ext-0001-fil_9_storageminer-PreCommitSector-Ok-1.json \
-  ./target/release/perf-conformance
-```
-
-**Run benchmark**
-
-For a single vector:
-
-```shell
-CARGO_PROFILE_BENCH_DEBUG=true \
-  VECTOR=testing/conformance/test-vectors/corpus/extracted/0001-shark-01/fil_9_storageminer/PreCommitSector/Ok/ext-0001-fil_9_storageminer-PreCommitSector-Ok-1.json \
-  perf record -k mono ./target/release/perf-conformance
-```
-
-**Add the JIT data**
-
-> Note: Dumps random files everywhere.
-
-```shell
-perf inject --jit --input perf.data --output perf.jit.data
-```
-
-**Generate a report**
-
-```shell
-perf report --input perf.jit.data --hierarchy
-```
-
 ## Visualize traces
 
 The conformance tests support exporting traces for visualization. See under [measurements](./measurements/README.md).
