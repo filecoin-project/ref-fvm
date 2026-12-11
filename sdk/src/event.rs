@@ -10,9 +10,7 @@ pub fn emit_event(evt: &ActorEvent) -> SyscallResult<()> {
     let mut total_val_len: usize = 0;
 
     let mut fixed_entries = Vec::with_capacity(evt.entries.len());
-    for i in 0..evt.entries.len() {
-        let e = &evt.entries[i];
-
+    for e in &evt.entries {
         fixed_entries.push(fvm_shared::sys::EventEntry {
             flags: e.flags,
             codec: e.codec,
@@ -25,13 +23,13 @@ pub fn emit_event(evt: &ActorEvent) -> SyscallResult<()> {
     }
 
     let mut keys = Vec::with_capacity(total_key_len);
-    for i in 0..evt.entries.len() {
-        keys.extend_from_slice(evt.entries[i].key.as_bytes());
+    for e in &evt.entries {
+        keys.extend_from_slice(e.key.as_bytes());
     }
 
     let mut values = Vec::with_capacity(total_val_len);
-    for i in 0..evt.entries.len() {
-        values.extend_from_slice(evt.entries[i].value.as_slice());
+    for e in &evt.entries {
+        values.extend_from_slice(e.value.as_slice());
     }
 
     unsafe {

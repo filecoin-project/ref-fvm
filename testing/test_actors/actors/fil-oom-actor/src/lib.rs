@@ -43,7 +43,7 @@ pub fn invoke(_blk: u32) -> u32 {
 #[cfg(target_arch = "wasm32")]
 fn allocate_many() {
     let mut chunks = Vec::<Vec<u8>>::new();
-    for _ in 1.. {
+    for _ in 1..=i32::MAX {
         let mut chunk = Vec::<u8>::new();
         chunk.resize(1024 * 1024, 0);
         chunks.push(chunk);
