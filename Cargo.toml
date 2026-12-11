@@ -27,7 +27,6 @@ version = "4.9.1"
 license = "MIT OR Apache-2.0"
 edition = "2024"
 repository = "https://github.com/filecoin-project/ref-fvm"
-authors = ["Protocol Labs", "Filecoin Core Devs"]
 
 [workspace.dependencies]
 # common
