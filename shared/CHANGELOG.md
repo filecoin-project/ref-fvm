@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Update BLS signature verification to use `bls-signatures` 0.16.
+
 ## 4.10.0 [2026-12-11]
 
 - BREAKING: Add `StateTreeVersion::V6`. Callers that match each variant explicitly must handle V6.

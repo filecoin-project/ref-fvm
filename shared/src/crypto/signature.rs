@@ -305,7 +305,7 @@ mod tests {
     use k256::ecdsa::SigningKey;
     use multihash_codetable::Code;
     use multihash_codetable::MultihashDigest;
-    use rand::{Rng, SeedableRng};
+    use rand::{Rng, RngCore, SeedableRng};
     use rand_chacha::ChaCha8Rng;
 
     use super::ops::recover_secp_public_key;
@@ -326,8 +326,13 @@ mod tests {
             .collect::<Vec<u8>>();
         let data: Vec<&[u8]> = (0..num_sigs).map(|x| &msg[x * 64..(x + 1) * 64]).collect();
 
-        let private_keys: Vec<PrivateKey> =
-            (0..num_sigs).map(|_| PrivateKey::generate(rng)).collect();
+        let private_keys: Vec<PrivateKey> = (0..num_sigs)
+            .map(|_| {
+                let mut ikm = [0; 32];
+                rng.fill_bytes(&mut ikm);
+                PrivateKey::new(ikm)
+            })
+            .collect();
         let public_keys: Vec<[u8; BLS_PUB_LEN]> = private_keys
             .iter()
             .map(|x| {
@@ -349,6 +354,67 @@ mod tests {
             .expect("bls aggregate signature to bytes array should not fail");
 
         assert!(verify_bls_aggregate(&agg_sig, &public_keys, &data).unwrap());
+    }
+
+    #[test]
+    fn bls_verify_fixed_vectors() {
+        use hex::FromHex;
+
+        // The syscall test actor uses these same signatures over the three ten-byte messages.
+        let messages: [&[u8]; 3] = [
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            &[10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+            &[20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+        ];
+        let keys = [
+            "ad9a91bc725565fa81e103cd803da1b9d2129354a00fe972b271738e04dd51d7bc970b57046e17db7d8f7ab0cf7b4292",
+            "a6bcfdba8c10c12edaa1031c4670c0fdc3b3a7b5c58213d833bc56b35828a1d774bd9d1d1b3d906fc3dd64576bef19bd",
+            "a7f12d4899acc00a7690df78266a8c300e39680043ae94b1cc8a23c95c6cd03c6de209a902a81b498add4d4a67ba75e1",
+        ]
+        .map(|s| <[u8; BLS_PUB_LEN]>::from_hex(s).unwrap());
+        let signature = <[u8; BLS_SIG_LEN]>::from_hex(
+            "b1d1c0aed5c7e709f7c9fac10efa8afc9b1b424e0ecca563c09a608ab33c3bbf3ab2e5e02bfd2bfec82575f7cb2d6fc3\
+             05bc0e79283b29309d5859c6b15318d2feb94e9fe6691d25a96df7436fc1111f3311f160e0fe6f65811210f2b13d8f40",
+        )
+        .unwrap();
+        let aggregate = <[u8; BLS_SIG_LEN]>::from_hex(
+            "a427e0d4b8c1b0810a7f6024653f8505df94fd228b6df4e5f2f75354066009a357fcea34693057269a309622a5352a6c\
+             076ae15d930b9c6d6ce21b7ed5c794034d66f8ef296cb19f0e3299312f16fa71fcaadf963361b413e2abf6c5325c2fb6",
+        )
+        .unwrap();
+        let other_signature = <[u8; BLS_SIG_LEN]>::from_hex(
+            "9248ef98583b45197718362569dc86832eba62232ea058e1c332872718b20bf12ea6d6c643c83db7336c4573b8967c20\
+             15c0ccaefd97316ff63c34935a855a3509094ebb7f1acf2ff0f86d2d6853632d234e12db0d32911a17066720f8bceb6f",
+        )
+        .unwrap();
+        let other_key = <[u8; BLS_PUB_LEN]>::from_hex(
+            "9246913a19eb5ed4299d1bc690b29dbfda551751c60254ab08d4fb3e8f2ef13df816a98a101327b3728443822d600184",
+        )
+        .unwrap();
+
+        let addr = Address::new_bls(&keys[0]).unwrap();
+        let other_addr = Address::new_bls(&other_key).unwrap();
+        let other_message = b"other message";
+        assert_eq!(ops::verify_bls_sig(&signature, messages[0], &addr), Ok(()));
+        assert!(ops::verify_bls_sig(&other_signature, messages[0], &addr).is_err());
+        assert!(ops::verify_bls_sig(&signature, messages[0], &other_addr).is_err());
+        assert!(ops::verify_bls_sig(&signature, other_message, &addr).is_err());
+
+        assert_eq!(verify_bls_aggregate(&aggregate, &keys, &messages), Ok(true));
+        assert_eq!(
+            verify_bls_aggregate(&other_signature, &keys, &messages),
+            Ok(false)
+        );
+        let other_keys = [other_key, keys[1], keys[2]];
+        assert_eq!(
+            verify_bls_aggregate(&aggregate, &other_keys, &messages),
+            Ok(false)
+        );
+        let other_messages = [other_message.as_slice(), messages[1], messages[2]];
+        assert_eq!(
+            verify_bls_aggregate(&aggregate, &keys, &other_messages),
+            Ok(false)
+        );
     }
 
     #[test]
