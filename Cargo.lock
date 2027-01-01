@@ -1060,7 +1060,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ccc2776f0c61eca1ca32528f85548abd1a4be8fb53d1b21c013e4f18da1e7090"
 dependencies = [
  "data-encoding",
- "syn 1.0.109",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -2117,7 +2117,7 @@ dependencies = [
  "fvm_ipld_blockstore 0.3.2",
  "multihash-codetable",
  "serde",
- "serde_ipld_dagcbor 0.7.0",
+ "serde_ipld_dagcbor 0.7.1",
  "serde_json",
  "serde_repr",
  "serde_tuple",
@@ -3879,9 +3879,9 @@ dependencies = [
 
 [[package]]
 name = "serde_ipld_dagcbor"
-version = "0.7.0"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2918680761336241e07049131fdc59f63c5691a8aaf592a167c0706b473c5fe5"
+checksum = "d8ca15d03d7af393332209315c6962e9ee2944a00692686ebb17dc0c77745c3c"
 dependencies = [
  "cbor4ii 1.2.2",
  "ipld-core",
