@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release-check:
-    uses: filecoin-project/unified-github-workflows/.github/workflows/release-check.yml@dff72e41b8c99c41dc5872fa498555ccfd56f405 # v1.0.46
+    uses: filecoin-project/unified-github-workflows/.github/workflows/release-check.yml@073d430b5e7e826a35596309e2dc0147c95f7152 # v1.0.47
     if: ${{ github.event_name == 'workflow_dispatch' || !github.event.pull_request.head.repo.fork }}
     with:
       branches: '["master"]'
@@ -56,7 +56,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install --no-install-recommends --yes libhwloc-dev ocl-icd-opencl-dev
       - name: Install cargo-release
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-release@1.1.5
       - name: Dry-run publish
