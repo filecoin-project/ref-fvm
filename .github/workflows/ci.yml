@@ -118,7 +118,7 @@ jobs:
     # we don't check the lockfile in; this is needed for cache restoration/saving
     - name: Installing Cargo llvm-cov
       if: ${{ matrix.covname }}
-      uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
       with:
         tool: cargo-llvm-cov@0.6.16
     # Install clang for MacOS tests due to Apple's Clang not supporting `wasm32-unknown-unknown` target.
@@ -139,7 +139,7 @@ jobs:
       run: cargo ${{ matrix.command }} --locked ${{ matrix.args }}
     - name: Upload coverage to Codecov
       if: ${{ matrix.covname }}
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         files: ${{ matrix.covname }}
         token: ${{ secrets.CODECOV_TOKEN }}
